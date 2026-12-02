@@ -15,7 +15,7 @@ const codigo = fs.readFileSync(path.join(__dirname, '..', 'lib', 'efectos.js'), 
 const ventana = {};
 vm.runInNewContext(codigo, { window: ventana, document: { createElement: () => ({}) }, requestAnimationFrame: () => 0, setInterval: () => 0 });
 
-const { FILTROS, FONDOS, pintaFondo } = ventana.WhatakaEfectos;
+const { FILTROS, FONDOS, pintaFondo, tamanoLienzo } = ventana.WhatakaEfectos;
 
 function lienzoFalso() {
   const llamadas = [];
@@ -57,6 +57,32 @@ test('hay varios fondos y varios filtros, sin identificadores repetidos', () => 
     assert.ok(filtro.css, `${filtro.id} tiene filtro CSS`);
     assert.ok(filtro.muestra, `${filtro.id} tiene miniatura`);
   }
+});
+
+test('el lienzo conserva la proporción de la cámara, también en vertical', () => {
+  const medida = (vw, vh) => {
+    const t = tamanoLienzo(vw, vh);
+    return `${t.ancho}x${t.alto}`;
+  };
+  assert.equal(medida(1280, 720), '720x405');
+  assert.equal(medida(720, 1280), '405x720');
+  assert.equal(medida(480, 640), '480x640');
+  assert.equal(medida(640, 480), '640x480');
+  for (const [vw, vh] of [[480, 640], [720, 1280], [1280, 720], [640, 480], [1920, 1080]]) {
+    const t = tamanoLienzo(vw, vh);
+    assert.ok(Math.abs(t.ancho / t.alto - vw / vh) < 0.02, `${vw}x${vh} conserva la proporción`);
+    assert.ok(Math.max(t.ancho, t.alto) <= 720, `${vw}x${vh} no se pasa de 720`);
+  }
+});
+
+test('el vídeo de la llamada se ve entero, sin recortes ni zoom', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const regla = (clase) => {
+    const m = html.match(new RegExp(`\\.${clase}\\s*\\{[^}]*\\}`, 's'));
+    return m ? m[0] : '';
+  };
+  assert.match(regla('call-remote-video'), /object-fit:\s*contain/);
+  assert.match(regla('call-local-video'), /object-fit:\s*contain/);
 });
 
 test('los fondos que se ofrecen saben pintarse', () => {

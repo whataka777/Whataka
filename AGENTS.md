@@ -133,8 +133,11 @@ despliega solo.
 
 `lib/efectos.js` dibuja el fotograma en un lienzo (fondo + filtro + sombrero +
 careta) y lo que se envía por `replaceTrack` es el lienzo, así que el efecto
-viaja dentro de la llamada cifrada. Los fondos con recorte usan MediaPipe Selfie
-Segmentation servido desde `vendor/mediapipe/` (~6 MB, solo se descarga al
+viaja dentro de la llamada cifrada. El lienzo toma la proporción real de la
+cámara (lado largo máximo 720 px) y los dos `<video>` de la llamada usan
+`object-fit: contain`: con un lienzo fijo 16:9 y `cover`, una cámara vertical
+salía estirada, ampliada y descentrada. Los fondos con recorte usan MediaPipe
+Selfie Segmentation servido desde `vendor/mediapipe/` (~6 MB, solo se descarga al
 elegir un fondo). Los sombreros y las caretas salen de `lib/disfraces.js`, que
 **tiene que cargarse antes** que `efectos.js`: el catálogo se divide en
 `categoria: 'sombrero'` y `categoria: 'careta'`, y el detector de cara (face-api
