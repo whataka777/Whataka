@@ -121,6 +121,14 @@ GitHub Pages publica una copia en `https://whataka777.github.io/Whataka/`. Es
 otro origen: otra identidad guardada y sin `/api` detrás, así que `index.html`
 manda esa visita al dominio oficial en cuanto arranca.
 
+## Portada
+
+El splash (`#splash-screen`) muestra `icons/mango-portada.png` y debajo el lema
+`SOMOS LA PEPA DEL QUESO`. La imagen va precargada en `sw.js`; si se cambia,
+sube la versión para que no se quede la vieja en caché. El servicio de Render
+tiene `autoDeploy=yes` sobre `main`: en cuanto el commit llega a GitHub, Render
+despliega solo.
+
 ## Efectos de vídeo
 
 `lib/efectos.js` dibuja el fotograma en un lienzo (fondo + filtro + sombrero +
