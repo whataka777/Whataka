@@ -110,12 +110,12 @@ por la que lo minado no se puede prometer a largo plazo todavía.
 
 ## Dominio
 
-DNS en Porkbun: el apex va por A a `216.24.57.18` y `216.24.57.16`, y
-`www` por CNAME a `whataka-relay.onrender.com`. Los dos están verificados en
-Render (`POST /v1/services/{id}/custom-domains/{nombre}/verify` fuerza la
-comprobación cuando se queda en `unverified`). No hay registros MX, así que
-`hola@whataka.vip` no recibe correo; es solo la dirección de contacto que el
-relé da a los servicios de avisos.
+DNS en Porkbun: el apex va por ALIAS a `whataka-relay.onrender.com`, y `www`
+por CNAME al mismo destino. Los dos están verificados en Render
+(`POST /v1/services/{id}/custom-domains/{nombre}/verify` fuerza la
+comprobación cuando se queda en `unverified`). `hola@whataka.vip` se reenvía
+al buzón de la cuenta de Porkbun con los MX de Porkbun (`fwd1`/`fwd2`) y su
+SPF; el sitio no depende de esos registros.
 
 GitHub Pages publica una copia en `https://whataka777.github.io/Whataka/`. Es
 otro origen: otra identidad guardada y sin `/api` detrás, así que `index.html`
