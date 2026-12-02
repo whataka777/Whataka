@@ -2136,9 +2136,6 @@ function connect() {
       signPub: state.identity.signPub,
       agreePub: state.identity.agreePub,
     });
-    // El relé guarda las suscripciones en memoria: cada reinicio las pierde.
-    // Al reconectar se vuelven a registrar solas, sin tocar nada.
-    registraAvisosSiToca();
     renderMining();
     renderStatus();
     renderChats();
@@ -2988,24 +2985,11 @@ const call = {
   descripcionRemota: false, // ya aplicamos offer/answer
   icePendientes: [], // candidatos ICE que llegaron antes de tener la conexión
   hayTurn: false, // el relé publicó un servidor TURN
-  vigia: null, // temporizador que evita quedarse en «Conectando…» para siempre
-  registro: [], // lo que va pasando, para poder diagnosticar sin adivinar
-  peerGuardado: null,
-  callIdGuardado: null,
-  candidatosEnviados: 0,
-  candidatosRecibidos: 0,
-  reintentoIce: false,
 };
 // Aviso tocado en la notificación del sistema antes de que llegue la oferta.
 let avisoPendiente = null;
 
 const CALL_RING_SECONDS = 45;
-// Margen para que el audio empiece a fluir tras contestar. Si no ocurre, se
-// avisa y se cuelga: mejor un mensaje claro que una pantalla congelada.
-const CALL_CONNECT_SECONDS = 30;
-// Un corte de red de unos segundos es normal en el móvil; no es una llamada
-// terminada. Se le da este margen antes de tocar nada.
-const CALL_DISCONNECT_GRACE_MS = 8000;
 const RTC_CONFIG = {
   iceServers: [
     { urls: 'stun:stun.l.google.com:19302' },
@@ -3073,80 +3057,6 @@ function paraTimerLlamada() {
   if (t) t.textContent = '';
 }
 
-// Estado del permiso del micrófono, sin pedirlo. Sirve para avisar antes de
-// que la llamada entre, no después de fallar al contestar.
-async function estadoPermisoMicro() {
-  try {
-    if (!navigator.permissions || !navigator.permissions.query) return 'desconocido';
-    const r = await navigator.permissions.query({ name: 'microphone' });
-    return r.state; // granted | denied | prompt
-  } catch {
-    return 'desconocido';
-  }
-}
-
-// Traduce el error del navegador a algo que se pueda seguir.
-function explicaErrorMedios(err) {
-  const nombre = (err && err.name) || '';
-  if (nombre === 'NotAllowedError' || nombre === 'SecurityError') {
-    return {
-      titulo: '🎤 El micrófono está bloqueado',
-      texto: 'El navegador no deja usar el micrófono a Whataka, así que la llamada no se puede contestar. Se arregla en los ajustes del navegador, una sola vez.',
-      pasos: [
-        'Android con Chrome: toca el candado junto a la dirección → Permisos → Micrófono → Permitir, y recarga la página.',
-        'iPhone con Safari: Ajustes del iPhone → Safari → Micrófono → Permitir. También vale tocar «ᴀA» en la barra de direcciones → Ajustes del sitio web → Micrófono.',
-        'Si abriste el enlace desde WhatsApp o Instagram, ábrelo en Chrome o Safari: dentro de esas apps el micrófono está capado.',
-        'Vuelve a intentarlo: pide que te llamen otra vez.',
-      ],
-    };
-  }
-  if (nombre === 'NotFoundError' || nombre === 'DevicesNotFoundError') {
-    return {
-      titulo: '🎤 No encuentro el micrófono',
-      texto: 'El navegador no ve ningún micrófono conectado o disponible.',
-      pasos: [
-        'Comprueba que no haya otro dispositivo de audio raro conectado (auriculares, altavoz).',
-        'Recarga la app y vuelve a intentarlo.',
-      ],
-    };
-  }
-  if (nombre === 'NotReadableError' || nombre === 'TrackStartError') {
-    return {
-      titulo: '🎤 El micrófono está ocupado',
-      texto: 'Otra aplicación lo está usando en este momento.',
-      pasos: [
-        'Cierra la otra app o la otra llamada (WhatsApp, Telegram, una grabación).',
-        'Vuelve a intentarlo.',
-      ],
-    };
-  }
-  return {
-    titulo: '🎤 No se pudo usar el micrófono',
-    texto: (err && err.message) || 'El navegador no dio acceso al micrófono.',
-    pasos: ['Recarga la app y vuelve a intentarlo.'],
-  };
-}
-
-function avisaProblemaMedios(err) {
-  const info = explicaErrorMedios(err);
-  openModal(info.titulo, `
-    <p>${escapeHtml(info.texto)}</p>
-    <ol class="pasos">${info.pasos.map((p) => `<li>${escapeHtml(p)}</li>`).join('')}</ol>
-    <div class="modal-btn-row">
-      <button class="primary-btn" id="medios-ok">Entendido</button>
-    </div>`);
-  const ok = document.getElementById('medios-ok');
-  if (ok) ok.addEventListener('click', closeModal);
-}
-
-// Muestra u oculta el aviso rojo de la pantalla de llamada entrante.
-async function revisaPermisoMicro() {
-  const aviso = callEl('call-aviso-micro');
-  if (!aviso) return;
-  const estado = await estadoPermisoMicro();
-  aviso.hidden = estado !== 'denied';
-}
-
 async function pedirMedios(video) {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     throw new Error('Tu navegador no permite usar cámara ni micrófono aquí. Abre la app en una pestaña normal (no incrustada) y por HTTPS.');
@@ -3199,9 +3109,6 @@ function preparaEfectos() {
     return false;
   }
   efectos.ponFiltro(call.filtroElegido || 'normal');
-  if ((call.disfrazElegido || 'ninguno') !== 'ninguno') {
-    efectos.ponDisfraz(call.disfrazElegido).catch(() => {});
-  }
   call.efectosFuente = fuente;
   call.efectos = efectos;
   return true;
@@ -3247,14 +3154,10 @@ function marcaEfectosActivos() {
   document.querySelectorAll('#call-efectos-filtros [data-efecto]').forEach((b) => {
     b.classList.toggle('activo', b.dataset.efecto === filtro);
   });
-  const disfraz = call.disfrazElegido || 'ninguno';
-  document.querySelectorAll('#call-efectos-disfraces [data-efecto]').forEach((b) => {
-    b.classList.toggle('activo', b.dataset.efecto === disfraz);
-  });
   // El lápiz se enciende cuando hay algo puesto: si no, nadie recuerda que
   // lleva un fondo detrás.
   const lapiz = callEl('call-efectos-btn');
-  if (lapiz) lapiz.classList.toggle('activo', fondo !== 'ninguno' || filtro !== 'normal' || disfraz !== 'ninguno');
+  if (lapiz) lapiz.classList.toggle('activo', fondo !== 'ninguno' || filtro !== 'normal');
 }
 
 function pintaBotonesEfectos() {
@@ -3313,69 +3216,7 @@ function pintaBotonesEfectos() {
     filaFiltros.dataset.listo = '1';
   }
 
-  const filaDisfraces = document.getElementById('call-efectos-disfraces');
-  if (filaDisfraces && !filaDisfraces.dataset.listo) {
-    const catalogo = (window.WhaTakaDisfraces && window.WhaTakaDisfraces.CATALOGO) || [];
-    catalogo.forEach((disfraz) => {
-      const boton = document.createElement('button');
-      boton.type = 'button';
-      boton.className = 'call-efecto';
-      boton.dataset.efecto = disfraz.id;
-      const muestra = document.createElement('canvas');
-      muestra.className = 'call-efecto-muestra';
-      muestra.width = 112;
-      muestra.height = 112;
-      const ctx = muestra.getContext('2d');
-      if (disfraz.id === 'ninguno') {
-        ctx.fillStyle = '#243a52';
-        ctx.fillRect(0, 0, 112, 112);
-        ctx.strokeStyle = 'rgba(255,255,255,.45)';
-        ctx.lineWidth = 6;
-        ctx.beginPath();
-        ctx.moveTo(30, 82);
-        ctx.lineTo(82, 30);
-        ctx.stroke();
-      } else {
-        window.WhaTakaDisfraces.pintaMuestra(ctx, disfraz.id, 112);
-      }
-      const texto = document.createElement('span');
-      texto.textContent = disfraz.nombre;
-      boton.append(muestra, texto);
-      boton.addEventListener('click', () => aplicaDisfraz(disfraz.id));
-      filaDisfraces.appendChild(boton);
-    });
-    filaDisfraces.dataset.listo = '1';
-  }
-
   marcaEfectosActivos();
-}
-
-async function aplicaDisfraz(id) {
-  const boton = document.querySelector(`#call-efectos-disfraces [data-efecto="${id}"]`);
-  if (id === 'ninguno') {
-    call.disfrazElegido = 'ninguno';
-    if (call.efectos) await aplicaEfectosActuales();
-    marcaEfectosActivos();
-    return;
-  }
-  if (!preparaEfectos()) return;
-  if (!window.faceapi) {
-    // El detector de cara son casi dos megas: se descarga la primera vez.
-    toast('Preparando los disfraces: la primera vez tarda unos segundos', 5000);
-  }
-  if (boton) { boton.disabled = true; boton.classList.add('pensando'); }
-  try {
-    const puesto = await call.efectos.ponDisfraz(id);
-    if (!puesto) { toast('Ese disfraz no está disponible'); return; }
-    call.disfrazElegido = id;
-    await enviaEfectosAlOtroLado();
-  } catch (err) {
-    console.warn('disfraz', err);
-    toast('No se pudo poner el disfraz. Necesita conexión la primera vez.');
-  } finally {
-    if (boton) { boton.disabled = false; boton.classList.remove('pensando'); }
-    marcaEfectosActivos();
-  }
 }
 
 async function aplicaFondo(id) {
@@ -3421,9 +3262,7 @@ async function aplicaFiltro(id) {
 // Con todo en "normal" no hay nada que dibujar: se devuelve la cámara y se
 // apaga el lienzo, que gasta batería para nada.
 async function aplicaEfectosActuales() {
-  const sinNada = (call.fondoElegido || 'ninguno') === 'ninguno'
-    && (call.filtroElegido || 'normal') === 'normal'
-    && (call.disfrazElegido || 'ninguno') === 'ninguno';
+  const sinNada = (call.fondoElegido || 'ninguno') === 'ninguno' && (call.filtroElegido || 'normal') === 'normal';
   if (sinNada) { await vuelveALaCamara(); return; }
   if (call.efectos) await enviaEfectosAlOtroLado();
 }
@@ -3456,9 +3295,7 @@ function enviaSenal(kind, payload) {
 function creaPeerConnection(peerId) {
   const pc = new RTCPeerConnection(RTC_CONFIG);
   pc.onicecandidate = (e) => {
-    if (!e.candidate) return;
-    call.candidatosEnviados += 1;
-    enviaSenal('ice', { candidate: e.candidate.toJSON ? e.candidate.toJSON() : e.candidate });
+    if (e.candidate) enviaSenal('ice', { candidate: e.candidate.toJSON ? e.candidate.toJSON() : e.candidate });
   };
   pc.ontrack = (e) => {
     call.remoteStream = e.streams[0];
@@ -3473,46 +3310,16 @@ function creaPeerConnection(peerId) {
     quizasActivarLlamada();
   };
   pc.onconnectionstatechange = () => {
-    const estado = pc.connectionState;
-    apunta(`conexión → ${estado}`);
-    if (estado === 'connected') {
-      if (call.vigia) { clearTimeout(call.vigia); call.vigia = null; }
-      call.reintentoIce = false;
-      quizasActivarLlamada();
-      return;
-    }
-    if (estado === 'failed') {
-      // Un primer fallo puede ser un cambio de red: se reintenta el ICE antes
-      // de rendirse. Sin TURN, dos redes móviles con NAT estricto no tienen
-      // camino directo, y eso hay que decirlo con claridad.
-      if (!call.reintentoIce) {
-        call.reintentoIce = true;
-        try { pc.restartIce(); } catch {}
-        vigilaConexion(15);
-        return;
-      }
+    if (pc.connectionState === 'failed') {
+      // Sin TURN, dos redes móviles o NAT estricto no pueden abrir el canal
+      // directo: el usuario merece saber por qué y qué hace falta.
       const pista = call.hayTurn
         ? 'No se pudo conectar la llamada. Prueba con otra red (Wi-Fi).'
-        : 'No se pudo conectar la llamada: las dos redes no dejan el enlace directo y el relé no tiene servidor TURN. Prueba con Wi-Fi.';
-      const foto = diagnosticoLlamada();
+        : 'No se pudo conectar la llamada: tu red no permite el enlace directo y el relé no tiene TURN configurado.';
       terminaLlamada('sin_conexion', pista);
-      avisaFalloLlamada(pista, foto);
-      return;
     }
-    if (estado === 'disconnected') {
-      // En el móvil esto pasa al cambiar de antena o al bloquear la pantalla:
-      // se espera un poco y, si no vuelve, se reintenta el ICE.
-      if (call.corteRed) clearTimeout(call.corteRed);
-      call.corteRed = setTimeout(() => {
-        call.corteRed = null;
-        if (!call.pc || call.pc.connectionState === 'connected') return;
-        try { call.pc.restartIce(); } catch {}
-        vigilaConexion(CALL_CONNECT_SECONDS);
-      }, CALL_DISCONNECT_GRACE_MS);
-      return;
-    }
-    if (estado === 'closed' && call.maquina && call.maquina.estado === 'activa') {
-      terminaLlamada('terminada', 'Llamada finalizada');
+    if (pc.connectionState === 'disconnected' || pc.connectionState === 'closed') {
+      if (call.maquina && call.maquina.estado === 'activa') terminaLlamada('terminada', 'Llamada finalizada');
     }
   };
   if (call.localStream) {
@@ -3520,93 +3327,6 @@ function creaPeerConnection(peerId) {
   }
   call.pc = pc;
   return pc;
-}
-
-// Si en este tiempo la llamada no llega a «connected», se cierra con un aviso
-// claro en vez de dejar la pantalla en «Conectando…» para siempre.
-function vigilaConexion(segundos) {
-  if (call.vigia) clearTimeout(call.vigia);
-  call.vigia = setTimeout(() => {
-    call.vigia = null;
-    if (!call.pc || call.pc.connectionState === 'connected') return;
-    if (!call.maquina || call.maquina.estado !== 'conectando') return;
-    const pista = call.hayTurn
-      ? 'No se pudo conectar la llamada. Prueba con otra red (Wi-Fi o datos).'
-      : 'No se pudo conectar la llamada: las dos redes no dejan el enlace directo y falta un servidor TURN. Prueba con Wi-Fi.';
-    const foto = diagnosticoLlamada();
-    terminaLlamada('sin_conexion', pista);
-    avisaFalloLlamada(pista, foto);
-  }, segundos * 1000);
-}
-
-// Anota un paso de la llamada con la hora. Se enseña en el diagnóstico.
-function apunta(texto) {
-  const t = new Date();
-  const hora = `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}:${String(t.getSeconds()).padStart(2, '0')}`;
-  call.registro.push(`${hora} ${texto}`);
-  if (call.registro.length > 40) call.registro.shift();
-}
-
-// Radiografía de la llamada: sirve para saber qué falló sin adivinar.
-function diagnosticoLlamada() {
-  const pc = call.pc;
-  const red = (navigator.connection && navigator.connection.effectiveType) || 'desconocida';
-  return [
-    `hora: ${new Date().toISOString()}`,
-    `estado: ${call.maquina ? call.maquina.estado : 'sin llamada'}`,
-    `conexión: ${pc ? pc.connectionState : '—'}`,
-    `hielo: ${pc ? pc.iceConnectionState : '—'}`,
-    `recolección: ${pc ? pc.iceGatheringState : '—'}`,
-    `señalización: ${pc ? pc.signalingState : '—'}`,
-    `candidatos enviados: ${call.candidatosEnviados}`,
-    `candidatos recibidos: ${call.candidatosRecibidos}`,
-    `servidor TURN: ${call.hayTurn ? 'sí' : 'no'}`,
-    `red: ${red}`,
-    `versión: ${typeof WHATAKA_BUILD !== 'undefined' ? WHATAKA_BUILD : '?'}`,
-    `navegador: ${navigator.userAgent}`,
-    '--- registro ---',
-    ...(call.registro.length ? call.registro : ['(sin pasos anotados)']),
-  ].join('\n');
-}
-
-function mostrarDiagnosticoLlamada() {
-  const caja = callEl('call-diag');
-  const texto = callEl('call-diag-texto');
-  if (!caja || !texto) return;
-  texto.textContent = diagnosticoLlamada();
-  caja.hidden = false;
-}
-
-// Cuando la llamada se cae sola, la pantalla de llamada desaparece; el
-// diagnóstico se enseña en una ventana para que se pueda copiar y enviar.
-function avisaFalloLlamada(motivo, texto) {
-  if (!texto) texto = diagnosticoLlamada();
-  openModal('📵 La llamada no conectó', `
-    <p>${escapeHtml(motivo)}</p>
-    <p class="hint-text">Si vuelve a pasar, copia este diagnóstico y mándalo: dice exactamente en qué paso se quedó.</p>
-    <pre id="diag-modal-texto" style="white-space:pre-wrap;word-break:break-word;background:#0f1722;border:1px solid #22364a;border-radius:10px;padding:10px;font-size:11px;color:#cfe0ef;max-height:38vh;overflow:auto">${escapeHtml(texto)}</pre>
-    <div class="modal-btn-row">
-      <button class="ghost-btn" id="diag-modal-cerrar">Cerrar</button>
-      <button class="primary-btn" id="diag-modal-copiar">Copiar diagnóstico</button>
-    </div>`);
-  const cerrar = document.getElementById('diag-modal-cerrar');
-  if (cerrar) cerrar.addEventListener('click', closeModal);
-  const copiar = document.getElementById('diag-modal-copiar');
-  if (copiar) {
-    copiar.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(texto);
-        copiar.textContent = 'Copiado ✓';
-      } catch {
-        const r = document.createRange();
-        r.selectNodeContents(document.getElementById('diag-modal-texto'));
-        const sel = window.getSelection();
-        sel.removeAllRanges();
-        sel.addRange(r);
-        copiar.textContent = 'Seleccionado: copia a mano';
-      }
-    });
-  }
 }
 
 // Aplica los candidatos ICE que llegaron antes de estar lista la conexión.
@@ -3638,14 +3358,12 @@ async function iniciarLlamada(video) {
   try {
     call.localStream = await pedirMedios(video);
   } catch (err) {
-    avisaProblemaMedios(err);
+    toast(err.message || 'No se pudo acceder al micrófono/cámara');
     return;
   }
 
   await cargarIceServers();
   call.maquina = LL.crear();
-  call.registro = [];
-  apunta(`llamando${video ? ' con vídeo' : ''}`);
   call.video = !!video;
   call.esLlamante = true;
   call.muteado = false;
@@ -3685,22 +3403,15 @@ function esperaRespuesta(segundos) {
 
 async function aceptarLlamada() {
   if (!call.maquina || call.maquina.estado !== 'sonando') return;
-  apunta('toco contestar');
   // Se calla al instante: pedir el micrófono tarda y el timbre seguiría sonando.
   stopRingtone();
-  // El móvil solo deja sonar el audio si se pide dentro del toque del usuario.
-  // Se hace aquí, antes de cualquier espera, o la llamada se queda muda.
-  reproduceVideo(callEl('call-remote-video'));
   try {
     call.localStream = await pedirMedios(call.video);
   } catch (err) {
-    apunta(`sin micrófono: ${(err && err.name) || 'error'}`);
     enviaSenal('reject', { motivo: 'sin_permiso' });
-    terminaLlamada('terminada', 'No se pudo contestar: revisa el micrófono');
-    avisaProblemaMedios(err);
+    terminaLlamada('terminada', err.message || 'No se pudo acceder al micrófono/cámara');
     return;
   }
-  apunta('micrófono y cámara listos');
   call.maquina.aceptar();
   call.esLlamante = false;
   callEl('call-incoming').hidden = true;
@@ -3708,74 +3419,18 @@ async function aceptarLlamada() {
   pintaVideoLocal();
   sincronizaBotonesLlamada();
 
-  try {
-    await cargarIceServers();
-    const pc = creaPeerConnection(call.maquina.peer);
-    // La oferta ya la guardamos al recibirla.
-    if (!call._offerSdp) throw new Error('la oferta de la llamada ya no está disponible');
+  await cargarIceServers();
+  const pc = creaPeerConnection(call.maquina.peer);
+  // La oferta ya la guardamos al recibirla.
+  if (call._offerSdp) {
     await pc.setRemoteDescription(new RTCSessionDescription(call._offerSdp));
     call.descripcionRemota = true;
     aplicarIcePendientes();
-    const answer = await pc.createAnswer();
-    await pc.setLocalDescription(answer);
-    enviaSenal('answer', { sdp: pc.localDescription });
-    apunta('respuesta enviada');
-    vigilaConexion(CALL_CONNECT_SECONDS);
-    quizasActivarLlamada();
-  } catch (err) {
-    fallaAlContestar(err);
   }
-}
-
-// La negociación falló. Se deja la llamada viva y se explica: cerrar sin decir
-// nada era justo lo que parecía «le doy al botón verde y se cierra».
-function fallaAlContestar(err) {
-  apunta(`error al contestar: ${(err && err.name) || ''} ${(err && err.message) || ''}`.trim());
-  console.warn('no se pudo contestar', err);
-  try { if (call.pc) call.pc.close(); } catch {}
-  call.pc = null;
-  call.descripcionRemota = false;
-  call.mediosListos = false;
-  if (call.localStream) {
-    call.localStream.getTracks().forEach((t) => t.stop());
-    call.localStream = null;
-  }
-  setEstadoLlamada('No se pudo contestar');
-  const foto = diagnosticoLlamada();
-  openModal('📵 No se pudo contestar', `
-    <p>${escapeHtml((err && err.message) || 'La llamada falló al prepararse.')}</p>
-    <p class="hint-text">Puedes reintentar sin que te vuelvan a llamar. Si vuelve a fallar, copia el diagnóstico y mándalo: dice en qué paso se quedó.</p>
-    <pre id="fallo-texto" style="white-space:pre-wrap;word-break:break-word;background:#0f1722;border:1px solid #22364a;border-radius:10px;padding:10px;font-size:11px;color:#cfe0ef;max-height:38vh;overflow:auto">${escapeHtml(foto)}</pre>
-    <div class="modal-btn-row">
-      <button class="ghost-btn" id="fallo-copiar">Copiar</button>
-      <button class="ghost-btn" id="fallo-colgar">Colgar</button>
-      <button class="primary-btn" id="fallo-reintentar">Reintentar</button>
-    </div>`);
-  const copiar = document.getElementById('fallo-copiar');
-  if (copiar) copiar.addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(foto); copiar.textContent = 'Copiado ✓'; }
-    catch { copiar.textContent = 'Copia a mano'; }
-  });
-  const colgar = document.getElementById('fallo-colgar');
-  if (colgar) colgar.addEventListener('click', () => { closeModal(); colgarLlamada(); });
-  const reintentar = document.getElementById('fallo-reintentar');
-  if (reintentar) reintentar.addEventListener('click', reintentaContestar);
-}
-
-// Vuelve a preparar la respuesta con la misma oferta, sin colgar la llamada.
-async function reintentaContestar() {
-  closeModal();
-  const peer = call.peerGuardado;
-  const callId = call.callIdGuardado;
-  const video = call.video;
-  if (!peer || !call._offerSdp) { colgarLlamada(); return; }
-  apunta('reintento de contestar');
-  call.maquina = LL.crear();
-  call.maquina.recibir({ callId, peer, video });
-  call.esLlamante = false;
-  call.descripcionRemota = false;
-  call.mediosListos = false;
-  await aceptarLlamada();
+  const answer = await pc.createAnswer();
+  await pc.setLocalDescription(answer);
+  enviaSenal('answer', { sdp: pc.localDescription });
+  quizasActivarLlamada();
 }
 
 function rechazarLlamada() {
@@ -3807,11 +3462,7 @@ async function recibirSenal(msg) {
     call.mediosListos = false;
     call.descripcionRemota = false;
     call.icePendientes = [];
-    call.registro = [];
     call._offerSdp = msg.payload && msg.payload.sdp;
-    call.peerGuardado = msg.from;
-    call.callIdGuardado = msg.callId;
-    apunta(`oferta recibida (${call._offerSdp ? String(call._offerSdp).length + ' bytes' : 'sin sdp'})`);
     call.maquina.recibir({ callId: msg.callId, peer: msg.from, video: msg.video });
     pintaCabeceraLlamada(msg.from);
     mostrarOverlayLlamada(true);
@@ -3820,7 +3471,6 @@ async function recibirSenal(msg) {
     setEstadoLlamada(msg.video ? 'Videollamada entrante' : 'Llamada entrante');
     const inc = callEl('call-incoming');
     if (inc) inc.hidden = false;
-    revisaPermisoMicro();
     const acc = callEl('call-actions');
     if (acc) acc.style.display = 'none';
     // Sonido de timbre (si el navegador lo permite), vibración y aviso del
@@ -3838,19 +3488,11 @@ async function recibirSenal(msg) {
   }
   if (kind === 'answer') {
     if (!call.pc || !call.maquina) return;
-    try {
-      await call.pc.setRemoteDescription(new RTCSessionDescription(msg.payload.sdp));
-    } catch (err) {
-      console.warn('respuesta no aplicable', err);
-      terminaLlamada('sin_conexion', 'La llamada se cortó antes de conectar. Inténtalo otra vez.');
-      return;
-    }
+    await call.pc.setRemoteDescription(new RTCSessionDescription(msg.payload.sdp));
     call.descripcionRemota = true;
     aplicarIcePendientes();
-    apunta('respuesta recibida');
     call.maquina.conectar();
     setEstadoLlamada('Conectando…');
-    vigilaConexion(CALL_CONNECT_SECONDS);
     quizasActivarLlamada();
     return;
   }
@@ -3859,18 +3501,11 @@ async function recibirSenal(msg) {
     const cand = msg.payload.candidate;
     // Sin conexión, o con la descripción remota aún sin aplicar, no se puede
     // añadir el candidato todavía: se guarda para aplicarlo en cuanto se pueda.
-    call.candidatosRecibidos += 1;
     if (!call.pc || !call.descripcionRemota) { call.icePendientes.push(cand); return; }
     try { await call.pc.addIceCandidate(new RTCIceCandidate(cand)); } catch {}
     return;
   }
-  if (kind === 'reject') {
-    const motivo = (msg.payload && msg.payload.motivo) || '';
-    terminaLlamada('rechazada', motivo === 'sin_permiso'
-      ? 'No pudo contestar: su teléfono tiene el micrófono bloqueado.'
-      : 'El contacto rechazó la llamada');
-    return;
-  }
+  if (kind === 'reject') { terminaLlamada('rechazada', 'El contacto rechazó la llamada'); return; }
   if (kind === 'busy') { terminaLlamada('rechazada', 'El contacto está en otra llamada'); return; }
   if (kind === 'hangup') { terminaLlamada('terminada', 'El contacto colgó'); return; }
   if (kind === 'offline') {
@@ -3896,21 +3531,12 @@ function activarLlamada() {
   sincronizaBotonesLlamada();
 }
 
-// La llamada se da por "activa" solo cuando hay descripción remota, llegó
-// audio/vídeo Y la conexión está establecida. Antes bastaba con la descripción:
-// con la red bloqueada la pantalla decía «En llamada» en silencio y parecía
-// colgada.
-function conexionEstablecida() {
-  const pc = call.pc;
-  if (!pc) return false;
-  const hielo = pc.iceConnectionState;
-  return pc.connectionState === 'connected' || hielo === 'connected' || hielo === 'completed';
-}
-
+// La llamada se da por "activa" solo cuando ya se aplicó la descripción remota
+// y llegó audio/vídeo. Así da igual el orden en que pasen ambas cosas.
 function quizasActivarLlamada() {
   if (!call.maquina || call.maquina.estado === 'activa') return;
   if (call.maquina.estado !== 'conectando') return;
-  if (call.descripcionRemota && call.mediosListos && conexionEstablecida()) activarLlamada();
+  if (call.descripcionRemota && call.mediosListos) activarLlamada();
 }
 
 function sincronizaBotonesLlamada() {
@@ -3935,13 +3561,6 @@ function sincronizaBotonesLlamada() {
 
 function terminaLlamada(motivo, aviso) {
   if (call.esperandoRespuesta) { clearTimeout(call.esperandoRespuesta); call.esperandoRespuesta = null; }
-  if (call.vigia) { clearTimeout(call.vigia); call.vigia = null; }
-  if (call.corteRed) { clearTimeout(call.corteRed); call.corteRed = null; }
-  call.candidatosEnviados = 0;
-  call.candidatosRecibidos = 0;
-  call.reintentoIce = false;
-  const cajaDiag = callEl('call-diag');
-  if (cajaDiag) cajaDiag.hidden = true;
   paraTimerLlamada();
   try {
     if (call.maquina && !call.maquina.terminada) {
@@ -3973,13 +3592,11 @@ function terminaLlamada(motivo, aviso) {
   call.videoMostrado = null;
   call.fondoElegido = 'ninguno';
   call.filtroElegido = 'normal';
-  call.disfrazElegido = 'ninguno';
   const panelEfectos = document.getElementById('call-efectos');
   if (panelEfectos) panelEfectos.hidden = true;
   const rv = callEl('call-remote-video'); if (rv) rv.srcObject = null;
   const lv = callEl('call-local-video'); if (lv) lv.srcObject = null;
   const inc = callEl('call-incoming'); if (inc) inc.hidden = true;
-  const avisoMicro = callEl('call-aviso-micro'); if (avisoMicro) avisoMicro.hidden = true;
   const o = callEl('call-overlay'); if (o) o.classList.remove('has-remote', 'local-on');
   mostrarOverlayLlamada(false);
   if (typeof stopRingtone === 'function') stopRingtone();
@@ -4004,24 +3621,6 @@ function alternarCamara() {
 function conectarBotonesLlamada() {
   const q = (id) => document.getElementById(id);
   if (q('call-hangup')) q('call-hangup').addEventListener('click', colgarLlamada);
-  if (q('call-diag-btn')) q('call-diag-btn').addEventListener('click', mostrarDiagnosticoLlamada);
-  if (q('call-aviso-micro-btn')) {
-    q('call-aviso-micro-btn').addEventListener('click', () => avisaProblemaMedios({ name: 'NotAllowedError' }));
-  }
-  if (q('call-diag-cerrar')) {
-    q('call-diag-cerrar').addEventListener('click', () => { q('call-diag').hidden = true; });
-  }
-  if (q('call-diag-copiar')) {
-    q('call-diag-copiar').addEventListener('click', async () => {
-      const texto = (q('call-diag-texto') || {}).textContent || '';
-      try {
-        await navigator.clipboard.writeText(texto);
-        toast('Diagnóstico copiado');
-      } catch {
-        toast('No se pudo copiar: selecciona el texto a mano');
-      }
-    });
-  }
   if (q('call-accept')) q('call-accept').addEventListener('click', aceptarLlamada);
   if (q('call-reject')) q('call-reject').addEventListener('click', rechazarLlamada);
   if (q('call-toggle-mute')) q('call-toggle-mute').addEventListener('click', alternarMute);
@@ -4270,7 +3869,7 @@ async function activarAvisosPush() {
 // Un solo número para todo: el de las URL de index.html, la caché del service
 // worker y esta pantalla. Sirve para saber de un vistazo qué copia se está
 // usando cuando algo no cuadra. Lo comprueba test/version.test.js.
-const WHATAKA_BUILD = '87';
+const WHATAKA_BUILD = '82';
 
 const AVISO_LLAMADAS_CLAVE = 'whataka-aviso-llamadas-oculto';
 const AVISO_LLAMADAS_DIAS = 3;
@@ -4328,14 +3927,11 @@ function estaInstalada() {
 function pintaEstadoAvisos() {
   const fila = document.getElementById('btn-permissions');
   const texto = document.getElementById('avisos-estado');
-  const probar = document.getElementById('avisos-probar');
   if (!fila || !texto) return;
   const permiso = 'Notification' in window ? Notification.permission : 'no-soportado';
-  if (probar) probar.hidden = permiso !== 'granted';
   if (permiso === 'granted') {
     texto.textContent = 'Avisos de llamada activados: te llaman con la app cerrada';
     fila.classList.remove('pendiente');
-    pintaDispositivosAviso();
     return;
   }
   if (esIPhone() && !estaInstalada()) {
@@ -4345,57 +3941,6 @@ function pintaEstadoAvisos() {
   }
   texto.textContent = 'Toca aquí para recibir llamadas con la app cerrada';
   fila.classList.add('pendiente');
-}
-
-// Vuelve a dar de alta el aviso push tras cada reconexión. Sin esto, un
-// reinicio del relé deja la cuenta sin avisos hasta que se reabre la app.
-let ultimoRegistroAvisos = 0;
-function registraAvisosSiToca() {
-  if (!('Notification' in window) || Notification.permission !== 'granted') return;
-  const ahora = Date.now();
-  if (ahora - ultimoRegistroAvisos < 60000) return;
-  ultimoRegistroAvisos = ahora;
-  activarAvisosPush().then((bien) => { if (bien) pintaEstadoAvisos(); }).catch(() => {});
-}
-
-// Cuántos teléfonos de esta cuenta recibirían una llamada con la app cerrada.
-async function pintaDispositivosAviso() {
-  const texto = document.getElementById('avisos-estado');
-  if (!texto || !state.identity) return;
-  try {
-    const r = await fetch(`${RELAY_HTTP}/api/push/estado/${state.identity.peerId}`);
-    const d = await r.json();
-    if (!d || typeof d.dispositivos !== 'number') return;
-    texto.textContent = d.dispositivos > 0
-      ? `Avisos activados en ${d.dispositivos} teléfono${d.dispositivos === 1 ? '' : 's'}: te llaman con la app cerrada`
-      : 'Permiso dado, pero este teléfono aún no está suscrito: recarga la app';
-  } catch { /* sin relé: se queda el texto anterior */ }
-}
-
-// Aviso de prueba: comprueba el camino completo hasta el teléfono.
-async function probarAviso() {
-  const boton = document.getElementById('avisos-probar');
-  if (!state.identity) return;
-  if (!('Notification' in window) || Notification.permission !== 'granted') {
-    toast('Primero activa los avisos: toca la fila de NOTIFICATIONS');
-    return;
-  }
-  if (boton) { boton.disabled = true; boton.textContent = 'Enviando…'; }
-  try {
-    const r = await fetch(`${RELAY_HTTP}/api/push/prueba`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ peerId: state.identity.peerId }),
-    });
-    const d = await r.json();
-    if (d.enviados > 0) toast(`Aviso enviado a ${d.enviados} teléfono. Cierra la app y mira la pantalla.`);
-    else if (d.dispositivos === 0) toast('Este teléfono no está suscrito: activa los avisos primero');
-    else toast('El teléfono no aceptó el aviso: revisa las notificaciones en los ajustes del sistema');
-  } catch {
-    toast('No se pudo pedir el aviso de prueba: revisa la conexión');
-  } finally {
-    if (boton) { boton.disabled = false; boton.textContent = 'Probar aviso'; }
-  }
 }
 
 // Dentro de WhatsApp, Instagram o Facebook la cámara y el micrófono no existen:
@@ -4762,8 +4307,6 @@ async function boot() {
   if (etiquetaVersion) etiquetaVersion.textContent = WHATAKA_BUILD;
   const botonAviso = document.getElementById('aviso-llamadas-activar');
   if (botonAviso) botonAviso.addEventListener('click', activarAvisosDesdeLaLista);
-  const botonProbar = document.getElementById('avisos-probar');
-  if (botonProbar) botonProbar.addEventListener('click', probarAviso);
   const cerrarAviso = document.getElementById('aviso-llamadas-cerrar');
   if (cerrarAviso) cerrarAviso.addEventListener('click', () => ocultarAvisoLlamadas(true));
 
@@ -4790,20 +4333,7 @@ async function boot() {
   cargarIceServers();
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
-    // Al publicar una versión nueva el service worker se activa solo, pero la
-    // pestaña abierta sigue con el código viejo hasta que se recarga. En el
-    // móvil eso significa seguir viendo fallos ya arreglados.
-    const habiaControlador = !!navigator.serviceWorker.controller;
-    let recargado = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (recargado || !habiaControlador) return;
-      if (call.maquina && !call.maquina.terminada && call.maquina.estado !== 'inactiva') return;
-      recargado = true;
-      location.reload();
-    });
-    navigator.serviceWorker.register('./sw.js')
-      .then((reg) => reg.update().catch(() => {}))
-      .catch((err) => console.warn('SW', err));
+    navigator.serviceWorker.register('./sw.js').catch((err) => console.warn('SW', err));
   }
 
   hideSplash();

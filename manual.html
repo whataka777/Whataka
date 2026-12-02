@@ -113,6 +113,16 @@
     font-size: 13.5px;
     text-align: center;
   }
+  .volver-arriba {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 18px;
+    color: var(--verde);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 700;
+  }
   .volver {
     display: inline-block;
     margin-top: 26px;
@@ -131,12 +141,14 @@
     figure, table { break-inside: avoid; }
     h2 { break-after: avoid; }
     .hoja { max-width: none; padding: 0; }
-    .volver { display: none; }
+    .volver, .volver-arriba { display: none; }
   }
 </style>
 </head>
 <body>
 <div class="hoja">
+
+<a class="volver-arriba" href="./index.html" aria-label="Volver a la pantalla principal"><i aria-hidden="true">←</i> Volver a Whataka</a>
 
 <header class="portada">
   <h1>Whataka</h1>
@@ -391,21 +403,6 @@ verlos.</p>
   </svg>
   <figcaption>Contestar, silenciar, apagar cámara y efectos, todo desde la misma pantalla.</figcaption>
 </figure>
-
-<h3>Fondos, filtros y disfraces</h3>
-<p>En la pantalla de la videollamada, el botón del lápiz abre tres filas: <strong>fondo</strong>
-(desenfocado o una escena), <strong>filtro</strong> de color y <strong>disfraz</strong>.
-El disfraz sigue a la cara: gafas, gafas 3D, sombrero, corona, gato, perro, bigote,
-calavera, zombi, pájaro, pirata, payaso, diablo y vikingo.</p>
-<ul>
-  <li>Lo que se envía es el vídeo ya maquillado: el otro lado lo ve sin instalar nada.</li>
-  <li>El disfraz necesita un detector de cara que ocupa unos 2 MB. Se descarga la
-      primera vez que pones uno y luego queda guardado en el teléfono.</li>
-  <li>Gasta más batería que una videollamada normal, porque además de la cámara
-      hay que mirar dónde está la cara. Si el teléfono va justo, mejor un filtro de
-      color, que casi no cuesta nada.</li>
-  <li>Si te pones lejos de la cámara el disfraz desaparece: no hay cara que seguir.</li>
-</ul>
 
 <h3>Que suene con la app cerrada</h3>
 <ol class="pasos">
@@ -826,28 +823,6 @@ mensajes. Y como vive en memoria, al reiniciar se olvida de casi todo.</p>
       el código.</td></tr>
   <tr><td>Sigue saliendo una versión vieja</td><td>Cierra la app del todo y
       ábrela. La versión se mira en Ajustes → ABOUT.</td></tr>
-  <tr><td>Me llaman con la app cerrada y el teléfono no suena</td><td>Sin la app
-      abierta el móvil la suspende y no puede mantener la conexión: el único camino
-      es el aviso del sistema. Actívalo en Ajustes → NOTIFICATIONS y acepta el
-      permiso. En iPhone hay que añadir Whataka a la pantalla de inicio (iOS 16.4 o
-      superior); en una pestaña de Safari los avisos no llegan. Para comprobarlo,
-      toca <strong>Probar aviso</strong>: debe sonar con la app cerrada.</td></tr>
-  <tr><td>Doy a contestar y la llamada se rechaza sola</td><td>Si sale una ventana
-      que dice «No se pudo contestar», toca <strong>Reintentar</strong>: la
-      llamada sigue viva y no hace falta que te vuelvan a llamar. Casi siempre es
-      el micrófono bloqueado: el navegador no deja usarlo y la llamada no se puede
-      contestar. Candado junto a la dirección → Permisos → Micrófono → Permitir
-      (en iPhone: Ajustes → Safari → Micrófono). Después pide que te vuelvan a
-      llamar. Si abriste la app desde WhatsApp o Instagram, ábrela en Chrome o
-      Safari: dentro de esas apps el micrófono está capado.</td></tr>
-  <tr><td>Contesto y la llamada se queda en «Conectando…»</td><td>Es la red: las
-      dos conexiones no encuentran un camino directo. Prueba con Wi-Fi, o pide a
-      la otra persona que cambie de red. Si vuelve a pasar, toca
-      <strong>Diagnóstico</strong> en la pantalla de llamada y manda lo que
-      copia: dice en qué paso se quedó.</td></tr>
-  <tr><td>La llamada se oye entrecortada o se corta al cambiar de red</td><td>Al
-      pasar de Wi-Fi a datos la llamada aguanta unos segundos y se reintenta
-      sola. Si se corta, vuelve a llamar ya con la red buena.</td></tr>
   <tr><td>La minería dice «no configurada»</td><td>Es lo esperado en esta
       versión: está en pruebas.</td></tr>
 </table>
