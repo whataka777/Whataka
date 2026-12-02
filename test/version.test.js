@@ -31,8 +31,9 @@ test('index.html, el service worker y app.js dicen la misma versión', () => {
   assert.equal(build[1], unica, 'la versión que se ve en Ajustes es la misma');
 });
 
-test('el service worker precarga los módulos de efectos y disfraces', () => {
+test('el service worker precarga los módulos de efectos, disfraces y la portada', () => {
   const sw = leer('sw.js');
   assert.match(sw, /'\.\/lib\/efectos\.js'/, 'sin él, sin conexión el lápiz no funciona');
   assert.match(sw, /'\.\/lib\/disfraces\.js'/, 'sin él no hay sombreros ni caretas');
+  assert.match(sw, /'\.\/icons\/mango-portada\.png'/, 'sin él, la portada se queda sin mango sin conexión');
 });

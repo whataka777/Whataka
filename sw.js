@@ -1,4 +1,4 @@
-const CACHE = 'whataka-v86';
+const CACHE = 'whataka-v87';
 const ASSETS = [
   './',
   './index.html',
@@ -13,6 +13,7 @@ const ASSETS = [
   './lib/efectos.js',
   './vendor/ethers.umd.min.js',
   './manifest.webmanifest',
+  './icons/mango-portada.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
