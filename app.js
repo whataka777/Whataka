@@ -3174,7 +3174,6 @@ function marcaEfectosActivos() {
 
 function pintaBotonesEfectos() {
   const filaFondos = document.getElementById('call-efectos-fondos');
-  const filaFiltros = document.getElementById('call-efectos-filtros');
   if (!window.WhatakaEfectos) return;
 
   if (filaFondos && !filaFondos.dataset.listo) {
@@ -3209,25 +3208,6 @@ function pintaBotonesEfectos() {
     filaFondos.dataset.listo = '1';
   }
 
-  if (filaFiltros && !filaFiltros.dataset.listo) {
-    window.WhatakaEfectos.FILTROS.forEach((filtro) => {
-      const boton = document.createElement('button');
-      boton.type = 'button';
-      boton.className = 'call-efecto';
-      boton.dataset.efecto = filtro.id;
-      const muestra = document.createElement('div');
-      muestra.className = 'call-efecto-muestra';
-      muestra.style.background = filtro.muestra;
-      if (filtro.css !== 'none') muestra.style.filter = filtro.css;
-      const texto = document.createElement('span');
-      texto.textContent = filtro.nombre;
-      boton.append(muestra, texto);
-      boton.addEventListener('click', () => aplicaFiltro(filtro.id));
-      filaFiltros.appendChild(boton);
-    });
-    filaFiltros.dataset.listo = '1';
-  }
-
   const filaSombreros = document.getElementById('call-efectos-sombreros');
   if (filaSombreros && !filaSombreros.dataset.listo) {
     const iconoSombrero = { copa: '🎩', corona: '👑', vaquero: '🤠', gorro: '🥳', ninguno: '🚫' };
@@ -3250,7 +3230,7 @@ function pintaBotonesEfectos() {
 
   const filaCaretas = document.getElementById('call-efectos-caretas');
   if (filaCaretas && !filaCaretas.dataset.listo) {
-    const iconoCareta = { gafas: '🕶', bigote: '🥸', payaso: '🤡', estrellas: '🤩', labios: '💋', ninguna: '🚫' };
+    const iconoCareta = { gafas: '🕶️', bigote: '🥸', payaso: '🤡', estrellas: '🤩', labios: '💋', corazon: '😍', super: '🦸', robot: '🤖', tigre: '🐯', vampiro: '🧛', llorar: '😢', ninguna: '🚫' };
     window.WhatakaEfectos.CARETAS.forEach((careta) => {
       const boton = document.createElement('button');
       boton.type = 'button';
@@ -3969,7 +3949,7 @@ async function activarAvisosPush() {
 // Un solo número para todo: el de las URL de index.html, la caché del service
 // worker y esta pantalla. Sirve para saber de un vistazo qué copia se está
 // usando cuando algo no cuadra. Lo comprueba test/version.test.js.
-const WHATAKA_BUILD = '83';
+const WHATAKA_BUILD = '84';
 
 const AVISO_LLAMADAS_CLAVE = 'whataka-aviso-llamadas-oculto';
 const AVISO_LLAMADAS_DIAS = 3;
