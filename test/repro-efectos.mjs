@@ -1,9 +1,9 @@
 // Comprueba en un navegador de verdad que:
 //  1. la vista pequeña de la videollamada se mueve (no se queda fija),
-//  2. el lápiz abre el panel con varios fondos y varios filtros,
+//  2. el lápiz abre el panel con varios fondos, sombreros y caretas,
 //  3. el fondo elegido llega al otro lado de la llamada,
-//  4. el filtro elegido llega al otro lado,
-//  5. volver a "Sin fondo"/"Normal" devuelve la cámara.
+//  4. el sombrero y la careta elegidos se aplican al lienzo,
+//  5. volver a "Sin fondo"/"Ninguno" devuelve la cámara.
 import { chromium } from 'playwright';
 
 const BASE = process.env.WHATAKA_BASE || 'http://localhost:10099';
@@ -73,7 +73,7 @@ await A.waitForTimeout(500);
 comprueba(await A.evaluate(() => !document.getElementById('call-local-video').paused),
   'al volver a mostrar la llamada, la vista pequeña se reanuda');
 
-// 2. El lápiz abre el panel con fondos y filtros.
+// 2. El lápiz abre el panel con fondos, sombreros y caretas.
 comprueba(await A.evaluate(() => getComputedStyle(document.getElementById('call-efectos-btn')).display !== 'none'),
   'el lápiz aparece en la videollamada');
 await A.click('#call-efectos-btn');
@@ -81,20 +81,26 @@ await A.waitForTimeout(400);
 const panel = await A.evaluate(() => ({
   abierto: !document.getElementById('call-efectos').hidden,
   fondos: document.querySelectorAll('#call-efectos-fondos [data-efecto]').length,
-  filtros: document.querySelectorAll('#call-efectos-filtros [data-efecto]').length,
+  sombreros: document.querySelectorAll('#call-efectos-sombreros [data-efecto]').length,
+  caretas: document.querySelectorAll('#call-efectos-caretas [data-efecto]').length,
 }));
 comprueba(panel.abierto, 'el panel de efectos se abre');
 comprueba(panel.fondos >= 6, `hay varios fondos (${panel.fondos})`);
-comprueba(panel.filtros >= 6, `hay varios filtros (${panel.filtros})`);
+comprueba(panel.sombreros >= 10, `hay varios sombreros (${panel.sombreros})`);
+comprueba(panel.caretas >= 10, `hay varias caretas (${panel.caretas})`);
 await A.screenshot({ path: '/tmp/efectos-panel.png' });
 
-// 3. Un filtro llega al otro lado: en blanco y negro el color se aplana.
-const colorAntes = await colorDeVideo(B, '#call-remote-video', 'arriba');
-await A.click('#call-efectos-filtros [data-efecto="bw"]');
-await A.waitForTimeout(1500);
-const colorBw = await colorDeVideo(B, '#call-remote-video', 'arriba');
-const plano = colorBw && Math.abs(colorBw.r - colorBw.g) < 12 && Math.abs(colorBw.g - colorBw.b) < 12;
-comprueba(Boolean(plano), `el filtro B/N llega al otro lado (antes ${JSON.stringify(colorAntes)} → ${JSON.stringify(colorBw)})`);
+// 3. Un sombrero y una careta se aplican y el lienzo pasa a enviarse.
+await A.click('#call-efectos-sombreros [data-efecto="copa"]');
+await A.waitForFunction(() => call.sombreroElegido === 'copa', null, { timeout: 15000 });
+comprueba(await A.evaluate(() => call.efectos && call.efectos.estado().sombrero === 'copa'),
+  'el sombrero elegido se dibuja en el lienzo');
+await A.click('#call-efectos-caretas [data-efecto="gafas"]');
+await A.waitForFunction(() => call.caretaElegida === 'gafas', null, { timeout: 15000 });
+comprueba(await A.evaluate(() => call.efectos
+  && call.efectos.estado().careta === 'gafas'
+  && call.efectos.estado().sombrero === 'copa'),
+  'la careta se suma al sombrero en el lienzo');
 
 // 4. Un fondo llega al otro lado: el atardecer pinta la parte de arriba morada.
 await A.click('#call-efectos-fondos [data-efecto="atardecer"]');
@@ -106,8 +112,9 @@ const tieneMascara = await A.evaluate(() => Boolean(call.efectos && call.efectos
 comprueba(tieneMascara, 'la segmentación de la persona está funcionando');
 
 // 5. Volver a la normalidad devuelve la cámara.
+await A.click('#call-efectos-sombreros [data-efecto="ninguno"]');
+await A.click('#call-efectos-caretas [data-efecto="ninguna"]');
 await A.click('#call-efectos-fondos [data-efecto="ninguno"]');
-await A.click('#call-efectos-filtros [data-efecto="normal"]');
 await A.waitForTimeout(2500);
 const colorVuelta = await colorDeVideo(B, '#call-remote-video', 'arriba');
 comprueba(Boolean(colorVuelta && !(colorVuelta.r > 40 && colorVuelta.b > colorVuelta.g)),

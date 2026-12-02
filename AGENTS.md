@@ -123,8 +123,11 @@ manda esa visita al dominio oficial en cuanto arranca.
 
 ## Efectos de vídeo
 
-`lib/efectos.js` dibuja el fotograma en un lienzo (fondo + filtro) y lo que se
-envía por `replaceTrack` es el lienzo, así que el efecto viaja dentro de la
-llamada cifrada. Los fondos con recorte usan MediaPipe Selfie Segmentation
-servido desde `vendor/mediapipe/` (~6 MB, solo se descarga al elegir un fondo).
-Los filtros de color no dependen de él.
+`lib/efectos.js` dibuja el fotograma en un lienzo (fondo + filtro + sombrero +
+careta) y lo que se envía por `replaceTrack` es el lienzo, así que el efecto
+viaja dentro de la llamada cifrada. Los fondos con recorte usan MediaPipe Selfie
+Segmentation servido desde `vendor/mediapipe/` (~6 MB, solo se descarga al
+elegir un fondo). Los sombreros y las caretas salen de `lib/disfraces.js`, que
+**tiene que cargarse antes** que `efectos.js`: el catálogo se divide en
+`categoria: 'sombrero'` y `categoria: 'careta'`, y el detector de cara (face-api
+en `vendor/cara/`) solo se descarga la primera vez que se elige uno.
