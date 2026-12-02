@@ -2985,6 +2985,8 @@ const call = {
   descripcionRemota: false, // ya aplicamos offer/answer
   icePendientes: [], // candidatos ICE que llegaron antes de tener la conexión
   hayTurn: false, // el relé publicó un servidor TURN
+  sombreroElegido: 'ninguno',
+  caretaElegida: 'ninguna',
 };
 // Aviso tocado en la notificación del sistema antes de que llegue la oferta.
 let avisoPendiente = null;
@@ -3148,16 +3150,26 @@ async function vuelveALaCamara() {
 function marcaEfectosActivos() {
   const fondo = call.fondoElegido || 'ninguno';
   const filtro = call.filtroElegido || 'normal';
+  const sombrero = call.sombreroElegido || 'ninguno';
+  const careta = call.caretaElegida || 'ninguna';
   document.querySelectorAll('#call-efectos-fondos [data-efecto]').forEach((b) => {
     b.classList.toggle('activo', b.dataset.efecto === fondo);
   });
   document.querySelectorAll('#call-efectos-filtros [data-efecto]').forEach((b) => {
     b.classList.toggle('activo', b.dataset.efecto === filtro);
   });
+  document.querySelectorAll('#call-efectos-sombreros [data-efecto]').forEach((b) => {
+    b.classList.toggle('activo', b.dataset.efecto === sombrero);
+  });
+  document.querySelectorAll('#call-efectos-caretas [data-efecto]').forEach((b) => {
+    b.classList.toggle('activo', b.dataset.efecto === careta);
+  });
   // El lápiz se enciende cuando hay algo puesto: si no, nadie recuerda que
-  // lleva un fondo detrás.
+  // lleva un efecto detrás.
   const lapiz = callEl('call-efectos-btn');
-  if (lapiz) lapiz.classList.toggle('activo', fondo !== 'ninguno' || filtro !== 'normal');
+  if (lapiz) {
+    lapiz.classList.toggle('activo', fondo !== 'ninguno' || filtro !== 'normal' || sombrero !== 'ninguno' || careta !== 'ninguna');
+  }
 }
 
 function pintaBotonesEfectos() {
@@ -3216,6 +3228,46 @@ function pintaBotonesEfectos() {
     filaFiltros.dataset.listo = '1';
   }
 
+  const filaSombreros = document.getElementById('call-efectos-sombreros');
+  if (filaSombreros && !filaSombreros.dataset.listo) {
+    const iconoSombrero = { copa: '🎩', corona: '👑', vaquero: '🤠', gorro: '🥳', ninguno: '🚫' };
+    window.WhatakaEfectos.SOBREROS.forEach((sombrero) => {
+      const boton = document.createElement('button');
+      boton.type = 'button';
+      boton.className = 'call-efecto';
+      boton.dataset.efecto = sombrero.id;
+      const muestra = document.createElement('div');
+      muestra.className = 'call-efecto-muestra call-efecto-emoji';
+      muestra.textContent = iconoSombrero[sombrero.id] || '🎩';
+      const texto = document.createElement('span');
+      texto.textContent = sombrero.nombre;
+      boton.append(muestra, texto);
+      boton.addEventListener('click', () => aplicaSombrero(sombrero.id));
+      filaSombreros.appendChild(boton);
+    });
+    filaSombreros.dataset.listo = '1';
+  }
+
+  const filaCaretas = document.getElementById('call-efectos-caretas');
+  if (filaCaretas && !filaCaretas.dataset.listo) {
+    const iconoCareta = { gafas: '🕶', bigote: '🥸', payaso: '🤡', estrellas: '🤩', labios: '💋', ninguna: '🚫' };
+    window.WhatakaEfectos.CARETAS.forEach((careta) => {
+      const boton = document.createElement('button');
+      boton.type = 'button';
+      boton.className = 'call-efecto';
+      boton.dataset.efecto = careta.id;
+      const muestra = document.createElement('div');
+      muestra.className = 'call-efecto-muestra call-efecto-emoji';
+      muestra.textContent = iconoCareta[careta.id] || '🎭';
+      const texto = document.createElement('span');
+      texto.textContent = careta.nombre;
+      boton.append(muestra, texto);
+      boton.addEventListener('click', () => aplicaCareta(careta.id));
+      filaCaretas.appendChild(boton);
+    });
+    filaCaretas.dataset.listo = '1';
+  }
+
   marcaEfectosActivos();
 }
 
@@ -3249,7 +3301,10 @@ async function aplicaFondo(id) {
 
 async function aplicaFiltro(id) {
   call.filtroElegido = id;
-  if (!call.efectos && id === 'normal' && (call.fondoElegido || 'ninguno') === 'ninguno') {
+  if (!call.efectos && id === 'normal'
+    && (call.fondoElegido || 'ninguno') === 'ninguno'
+    && (call.sombreroElegido || 'ninguno') === 'ninguno'
+    && (call.caretaElegida || 'ninguna') === 'ninguna') {
     marcaEfectosActivos();
     return;
   }
@@ -3259,10 +3314,53 @@ async function aplicaFiltro(id) {
   marcaEfectosActivos();
 }
 
+async function aplicaSombrero(id) {
+  if (id === 'ninguno') {
+    call.sombreroElegido = 'ninguno';
+    if (call.efectos) await aplicaEfectosActuales();
+    marcaEfectosActivos();
+    return;
+  }
+  if (!preparaEfectos()) return;
+  if (!window.SelfieSegmentation) toast('Preparando el sombrero: la primera vez tarda unos segundos', 5000);
+  try {
+    await call.efectos.ponSombrero(id);
+    call.sombreroElegido = id;
+    await enviaEfectosAlOtroLado();
+  } catch (err) {
+    console.warn('sombrero', err);
+    toast('No se pudo poner el sombrero. Necesita conexión la primera vez.');
+  }
+  marcaEfectosActivos();
+}
+
+async function aplicaCareta(id) {
+  if (id === 'ninguna') {
+    call.caretaElegida = 'ninguna';
+    if (call.efectos) await aplicaEfectosActuales();
+    marcaEfectosActivos();
+    return;
+  }
+  if (!preparaEfectos()) return;
+  if (!window.SelfieSegmentation) toast('Preparando la careta: la primera vez tarda unos segundos', 5000);
+  try {
+    await call.efectos.ponCareta(id);
+    call.caretaElegida = id;
+    await enviaEfectosAlOtroLado();
+  } catch (err) {
+    console.warn('careta', err);
+    toast('No se pudo poner la careta. Necesita conexión la primera vez.');
+  }
+  marcaEfectosActivos();
+}
+
 // Con todo en "normal" no hay nada que dibujar: se devuelve la cámara y se
 // apaga el lienzo, que gasta batería para nada.
 async function aplicaEfectosActuales() {
-  const sinNada = (call.fondoElegido || 'ninguno') === 'ninguno' && (call.filtroElegido || 'normal') === 'normal';
+  const sinNada = (call.fondoElegido || 'ninguno') === 'ninguno'
+    && (call.filtroElegido || 'normal') === 'normal'
+    && (call.sombreroElegido || 'ninguno') === 'ninguno'
+    && (call.caretaElegida || 'ninguna') === 'ninguna';
   if (sinNada) { await vuelveALaCamara(); return; }
   if (call.efectos) await enviaEfectosAlOtroLado();
 }
@@ -3592,6 +3690,8 @@ function terminaLlamada(motivo, aviso) {
   call.videoMostrado = null;
   call.fondoElegido = 'ninguno';
   call.filtroElegido = 'normal';
+  call.sombreroElegido = 'ninguno';
+  call.caretaElegida = 'ninguna';
   const panelEfectos = document.getElementById('call-efectos');
   if (panelEfectos) panelEfectos.hidden = true;
   const rv = callEl('call-remote-video'); if (rv) rv.srcObject = null;
@@ -3869,7 +3969,7 @@ async function activarAvisosPush() {
 // Un solo número para todo: el de las URL de index.html, la caché del service
 // worker y esta pantalla. Sirve para saber de un vistazo qué copia se está
 // usando cuando algo no cuadra. Lo comprueba test/version.test.js.
-const WHATAKA_BUILD = '82';
+const WHATAKA_BUILD = '83';
 
 const AVISO_LLAMADAS_CLAVE = 'whataka-aviso-llamadas-oculto';
 const AVISO_LLAMADAS_DIAS = 3;

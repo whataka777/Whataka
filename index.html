@@ -1190,6 +1190,7 @@
       border: 2px solid transparent; background: #1b3857;
       object-fit: cover; display: block;
     }
+    .call-efecto-emoji { display:flex; align-items:center; justify-content:center; font-size:26px; }
     .call-efecto.activo .call-efecto-muestra { border-color: var(--accent-gold); }
     .call-efecto.activo span { color: var(--accent-gold); font-weight: 600; }
     .call-efecto:disabled { opacity: .45; }
@@ -1898,6 +1899,10 @@
           <strong>Efectos</strong>
           <button type="button" id="call-efectos-cerrar" aria-label="Cerrar"><i class="fa-solid fa-xmark"></i></button>
         </div>
+        <p class="call-efectos-titulo">Sombrero</p>
+        <div class="call-efectos-fila" id="call-efectos-sombreros"></div>
+        <p class="call-efectos-titulo">Careta</p>
+        <div class="call-efectos-fila" id="call-efectos-caretas"></div>
         <p class="call-efectos-titulo">Fondo</p>
         <div class="call-efectos-fila" id="call-efectos-fondos"></div>
         <p class="call-efectos-titulo">Filtro</p>
@@ -1913,13 +1918,13 @@
   </div>
 
   <script src="./vendor/ethers.umd.min.js"></script>
-  <script src="./lib/niveles.js?v=82"></script>
-  <script src="./lib/referidos.js?v=82"></script>
-  <script src="./lib/donaciones.js?v=82"></script>
-  <script src="./lib/stickers.js?v=82"></script>
-  <script src="./lib/llamadas.js?v=82"></script>
-  <script src="./lib/efectos.js?v=82"></script>
-  <script src="./lib/relay-url.js?v=82"></script>
-  <script src="./app.js?v=82"></script>
+  <script src="./lib/niveles.js?v=83"></script>
+  <script src="./lib/referidos.js?v=83"></script>
+  <script src="./lib/donaciones.js?v=83"></script>
+  <script src="./lib/stickers.js?v=83"></script>
+  <script src="./lib/llamadas.js?v=83"></script>
+  <script src="./lib/efectos.js?v=83"></script>
+  <script src="./lib/relay-url.js?v=83"></script>
+  <script src="./app.js?v=83"></script>
 </body>
 </html>
