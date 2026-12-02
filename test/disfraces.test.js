@@ -67,7 +67,18 @@ test('el catálogo no repite identificadores y todo tiene nombre', () => {
     assert.ok(disfraz.nombre && disfraz.nombre.length > 1, disfraz.id);
     assert.match(disfraz.color, /^#[0-9a-f]{6}$/i);
   }
-  assert.ok(ids.length >= 12, `se esperaban varios disfraces, hay ${ids.length}`);
+  assert.ok(ids.length >= 30, `se esperaban varios disfraces, hay ${ids.length}`);
+});
+
+test('cada disfraz declara si es sombrero o careta', () => {
+  const sombreros = disfraces.porCategoria('sombrero');
+  const caretas = disfraces.porCategoria('careta');
+  assert.ok(sombreros.length >= 10, `solo ${sombreros.length} sombreros`);
+  assert.ok(caretas.length >= 10, `solo ${caretas.length} caretas`);
+  for (const disfraz of disfraces.CATALOGO) {
+    if (disfraz.id === 'ninguno') continue;
+    assert.ok(['sombrero', 'careta'].includes(disfraz.categoria), `${disfraz.id} sin categoría`);
+  }
 });
 
 test('puntosCara mide los ojos, la inclinación y la boca', () => {

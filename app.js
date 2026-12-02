@@ -3172,12 +3172,34 @@ function marcaEfectosActivos() {
   }
 }
 
+function muestraDisfraz(id, vacio) {
+  const muestra = document.createElement('canvas');
+  muestra.className = 'call-efecto-muestra';
+  muestra.width = 112;
+  muestra.height = 112;
+  const ctx = muestra.getContext('2d');
+  if (id === vacio) {
+    ctx.fillStyle = '#243a52';
+    ctx.fillRect(0, 0, 112, 112);
+    ctx.strokeStyle = 'rgba(255,255,255,.45)';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(30, 82);
+    ctx.lineTo(82, 30);
+    ctx.stroke();
+  } else {
+    window.WhatakaEfectos.pintaMuestra(ctx, id, 112);
+  }
+  return muestra;
+}
+
 function pintaBotonesEfectos() {
   const filaFondos = document.getElementById('call-efectos-fondos');
+  const filaFiltros = document.getElementById('call-efectos-filtros');
   if (!window.WhatakaEfectos) return;
 
   if (filaFondos && !filaFondos.dataset.listo) {
-    window.WhatakaEfectos.FONDOS.forEach((fondo) => {
+    (window.WhatakaEfectos.FONDOS || []).forEach((fondo) => {
       const boton = document.createElement('button');
       boton.type = 'button';
       boton.className = 'call-efecto';
@@ -3208,20 +3230,36 @@ function pintaBotonesEfectos() {
     filaFondos.dataset.listo = '1';
   }
 
+  if (filaFiltros && !filaFiltros.dataset.listo) {
+    (window.WhatakaEfectos.FILTROS || []).forEach((filtro) => {
+      const boton = document.createElement('button');
+      boton.type = 'button';
+      boton.className = 'call-efecto';
+      boton.dataset.efecto = filtro.id;
+      const muestra = document.createElement('div');
+      muestra.className = 'call-efecto-muestra';
+      muestra.style.background = filtro.muestra;
+      if (filtro.css !== 'none') muestra.style.filter = filtro.css;
+      const texto = document.createElement('span');
+      texto.textContent = filtro.nombre;
+      boton.append(muestra, texto);
+      boton.addEventListener('click', () => aplicaFiltro(filtro.id));
+      filaFiltros.appendChild(boton);
+    });
+    filaFiltros.dataset.listo = '1';
+  }
+
   const filaSombreros = document.getElementById('call-efectos-sombreros');
   if (filaSombreros && !filaSombreros.dataset.listo) {
-    const iconoSombrero = { copa: '🎩', corona: '👑', vaquero: '🤠', gorro: '🥳', ninguno: '🚫' };
-    window.WhatakaEfectos.SOBREROS.forEach((sombrero) => {
+    const sombreros = [{ id: 'ninguno', nombre: 'Ninguno' }, ...(window.WhatakaEfectos.SOBREROS || [])];
+    sombreros.forEach((sombrero) => {
       const boton = document.createElement('button');
       boton.type = 'button';
       boton.className = 'call-efecto';
       boton.dataset.efecto = sombrero.id;
-      const muestra = document.createElement('div');
-      muestra.className = 'call-efecto-muestra call-efecto-emoji';
-      muestra.textContent = iconoSombrero[sombrero.id] || '🎩';
       const texto = document.createElement('span');
       texto.textContent = sombrero.nombre;
-      boton.append(muestra, texto);
+      boton.append(muestraDisfraz(sombrero.id, 'ninguno'), texto);
       boton.addEventListener('click', () => aplicaSombrero(sombrero.id));
       filaSombreros.appendChild(boton);
     });
@@ -3230,18 +3268,15 @@ function pintaBotonesEfectos() {
 
   const filaCaretas = document.getElementById('call-efectos-caretas');
   if (filaCaretas && !filaCaretas.dataset.listo) {
-    const iconoCareta = { gafas: '🕶️', bigote: '🥸', payaso: '🤡', estrellas: '🤩', labios: '💋', corazon: '😍', super: '🦸', robot: '🤖', tigre: '🐯', vampiro: '🧛', llorar: '😢', ninguna: '🚫' };
-    window.WhatakaEfectos.CARETAS.forEach((careta) => {
+    const caretas = [{ id: 'ninguna', nombre: 'Ninguna' }, ...(window.WhatakaEfectos.CARETAS || [])];
+    caretas.forEach((careta) => {
       const boton = document.createElement('button');
       boton.type = 'button';
       boton.className = 'call-efecto';
       boton.dataset.efecto = careta.id;
-      const muestra = document.createElement('div');
-      muestra.className = 'call-efecto-muestra call-efecto-emoji';
-      muestra.textContent = iconoCareta[careta.id] || '🎭';
       const texto = document.createElement('span');
       texto.textContent = careta.nombre;
-      boton.append(muestra, texto);
+      boton.append(muestraDisfraz(careta.id, 'ninguna'), texto);
       boton.addEventListener('click', () => aplicaCareta(careta.id));
       filaCaretas.appendChild(boton);
     });
@@ -3255,7 +3290,10 @@ async function aplicaFondo(id) {
   const boton = document.querySelector(`#call-efectos-fondos [data-efecto="${id}"]`);
   if (id === 'ninguno') {
     call.fondoElegido = 'ninguno';
-    if (call.efectos) await aplicaEfectosActuales();
+    if (call.efectos) {
+      await call.efectos.ponFondo('ninguno');
+      await aplicaEfectosActuales();
+    }
     marcaEfectosActivos();
     return;
   }
@@ -3297,12 +3335,15 @@ async function aplicaFiltro(id) {
 async function aplicaSombrero(id) {
   if (id === 'ninguno') {
     call.sombreroElegido = 'ninguno';
-    if (call.efectos) await aplicaEfectosActuales();
+    if (call.efectos) {
+      await call.efectos.ponSombrero('ninguno');
+      await aplicaEfectosActuales();
+    }
     marcaEfectosActivos();
     return;
   }
   if (!preparaEfectos()) return;
-  if (!window.SelfieSegmentation) toast('Preparando el sombrero: la primera vez tarda unos segundos', 5000);
+  if (!window.faceapi) toast('Preparando el sombrero: la primera vez tarda unos segundos', 5000);
   try {
     await call.efectos.ponSombrero(id);
     call.sombreroElegido = id;
@@ -3317,12 +3358,15 @@ async function aplicaSombrero(id) {
 async function aplicaCareta(id) {
   if (id === 'ninguna') {
     call.caretaElegida = 'ninguna';
-    if (call.efectos) await aplicaEfectosActuales();
+    if (call.efectos) {
+      await call.efectos.ponCareta('ninguna');
+      await aplicaEfectosActuales();
+    }
     marcaEfectosActivos();
     return;
   }
   if (!preparaEfectos()) return;
-  if (!window.SelfieSegmentation) toast('Preparando la careta: la primera vez tarda unos segundos', 5000);
+  if (!window.faceapi) toast('Preparando la careta: la primera vez tarda unos segundos', 5000);
   try {
     await call.efectos.ponCareta(id);
     call.caretaElegida = id;
@@ -3349,8 +3393,15 @@ function abrePanelEfectos() {
   if (!call.video) { toast('Los efectos son para las videollamadas'); return; }
   const panel = document.getElementById('call-efectos');
   if (!panel) return;
-  pintaBotonesEfectos();
+  // Abrir primero y pintar después: si un efecto falla, el panel sigue
+  // abriéndose y el usuario puede elegir el resto.
   panel.hidden = false;
+  try {
+    pintaBotonesEfectos();
+  } catch (err) {
+    console.warn('efectos', err);
+    toast('No se pudieron cargar todos los efectos. Recarga la app.');
+  }
 }
 
 function cierraPanelEfectos() {
@@ -3949,7 +4000,7 @@ async function activarAvisosPush() {
 // Un solo número para todo: el de las URL de index.html, la caché del service
 // worker y esta pantalla. Sirve para saber de un vistazo qué copia se está
 // usando cuando algo no cuadra. Lo comprueba test/version.test.js.
-const WHATAKA_BUILD = '84';
+const WHATAKA_BUILD = '87';
 
 const AVISO_LLAMADAS_CLAVE = 'whataka-aviso-llamadas-oculto';
 const AVISO_LLAMADAS_DIAS = 3;

@@ -1283,6 +1283,13 @@
       filter: drop-shadow(0 14px 30px rgba(142,68,173,.5));
       animation: wtPop .6s cubic-bezier(.2,.9,.3,1.25) both;
     }
+    #splash-screen .splash-mango {
+      width: 180px; height: auto;
+      border-radius: 26px;
+      box-shadow: 0 18px 40px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.12);
+      mix-blend-mode: screen;
+      animation: wtPop .6s cubic-bezier(.2,.9,.3,1.25) both;
+    }
     #splash-screen h1 {
       font-size: 30px;
       font-weight: 800;
@@ -1351,9 +1358,9 @@
 
     <!-- ============ PANTALLA DE BIENVENIDA ============ -->
     <div id="splash-screen">
-      <svg class="wt-logo" viewBox="0 0 96 96" aria-hidden="true"><use href="#wt-logo"></use></svg>
+      <img class="splash-mango" src="./icons/mango-portada.png" alt="Mango de Whataka" decoding="async">
       <h1>Whataka</h1>
-      <p>Somos la Pepa del Queso</p>
+      <p>SOMOS LA PEPA DEL QUESO</p>
       <div class="splash-bar"><i></i></div>
     </div>
 
@@ -1905,6 +1912,8 @@
         <div class="call-efectos-fila" id="call-efectos-caretas"></div>
         <p class="call-efectos-titulo">Fondo</p>
         <div class="call-efectos-fila" id="call-efectos-fondos"></div>
+        <p class="call-efectos-titulo">Filtro</p>
+        <div class="call-efectos-fila" id="call-efectos-filtros"></div>
       </div>
       <div class="call-incoming" id="call-incoming" hidden>
         <button id="call-accept" class="call-btn call-btn-accept" title="Aceptar"><i class="fa-solid fa-phone"></i></button>
@@ -1916,13 +1925,14 @@
   </div>
 
   <script src="./vendor/ethers.umd.min.js"></script>
-  <script src="./lib/niveles.js?v=84"></script>
-  <script src="./lib/referidos.js?v=84"></script>
-  <script src="./lib/donaciones.js?v=84"></script>
-  <script src="./lib/stickers.js?v=84"></script>
-  <script src="./lib/llamadas.js?v=84"></script>
-  <script src="./lib/efectos.js?v=84"></script>
-  <script src="./lib/relay-url.js?v=84"></script>
-  <script src="./app.js?v=84"></script>
+  <script src="./lib/niveles.js?v=87"></script>
+  <script src="./lib/referidos.js?v=87"></script>
+  <script src="./lib/donaciones.js?v=87"></script>
+  <script src="./lib/stickers.js?v=87"></script>
+  <script src="./lib/llamadas.js?v=87"></script>
+  <script src="./lib/disfraces.js?v=87"></script>
+  <script src="./lib/efectos.js?v=87"></script>
+  <script src="./lib/relay-url.js?v=87"></script>
+  <script src="./app.js?v=87"></script>
 </body>
 </html>

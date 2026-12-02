@@ -32,6 +32,11 @@ function lienzoFalso() {
     lineTo: (...a) => llamadas.push(['lineTo', ...a]),
     closePath: () => llamadas.push(['closePath']),
     arc: (...a) => llamadas.push(['arc', ...a]),
+    ellipse: (...a) => llamadas.push(['ellipse', ...a]),
+    translate: (...a) => llamadas.push(['translate', ...a]),
+    rotate: (...a) => llamadas.push(['rotate', ...a]),
+    scale: (...a) => llamadas.push(['scale', ...a]),
+    quadraticCurveTo: (...a) => llamadas.push(['quadraticCurveTo', ...a]),
     fill: () => llamadas.push(['fill']),
     stroke: () => llamadas.push(['stroke']),
   };
@@ -80,7 +85,7 @@ test('los fondos con vídeo desenfocan el fotograma en vez de taparlo', () => {
     'el desenfoque no se queda pegado al resto del dibujo');
 });
 
-test('los disfraces llegan al módulo de efectos', () => {
+test('los disfraces llegan al módulo de efectos, separados en sombreros y caretas', () => {
   const ventana2 = {
     document: { createElement: () => ({}) },
     requestAnimationFrame: () => 0,
@@ -91,10 +96,17 @@ test('los disfraces llegan al módulo de efectos', () => {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'lib', 'disfraces.js'), 'utf8'), ventana2);
   vm.runInContext(codigo, ventana2);
 
-  const disfraces = ventana2.WhatakaEfectos.DISFRAZES;
-  assert.ok(disfraces.length >= 12, `solo ${disfraces.length} disfraces`);
-  assert.ok(disfraces.some((d) => d.id === 'zombi'));
-  assert.ok(disfraces.some((d) => d.id === 'pajaro'));
-  assert.ok(disfraces.some((d) => d.id === 'sombrero'));
-  assert.ok(disfraces.some((d) => d.id === 'calavera'));
+  const { DISFRAZES, SOBREROS, CARETAS, pintaMuestra } = ventana2.WhatakaEfectos;
+  assert.ok(DISFRAZES.length >= 30, `solo ${DISFRAZES.length} disfraces`);
+  assert.ok(SOBREROS.length >= 10, `solo ${SOBREROS.length} sombreros`);
+  assert.ok(CARETAS.length >= 10, `solo ${CARETAS.length} caretas`);
+  assert.ok(SOBREROS.some((d) => d.id === 'copa'));
+  assert.ok(SOBREROS.some((d) => d.id === 'unicornio'));
+  assert.ok(CARETAS.some((d) => d.id === 'tigre'));
+  assert.ok(CARETAS.some((d) => d.id === 'robot'));
+  // Cada fila del panel necesita sus propias miniaturas.
+  assert.equal(typeof pintaMuestra, 'function');
+  const ctx = lienzoFalso();
+  assert.doesNotThrow(() => pintaMuestra(ctx, 'corona', 112));
+  assert.ok(ctx.llamadas.length > 0);
 });

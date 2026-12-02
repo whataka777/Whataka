@@ -110,21 +110,32 @@ por la que lo minado no se puede prometer a largo plazo todavía.
 
 ## Dominio
 
-DNS en Porkbun: el apex va por A a `216.24.57.18` y `216.24.57.16`, y
-`www` por CNAME a `whataka-relay.onrender.com`. Los dos están verificados en
-Render (`POST /v1/services/{id}/custom-domains/{nombre}/verify` fuerza la
-comprobación cuando se queda en `unverified`). No hay registros MX, así que
-`hola@whataka.vip` no recibe correo; es solo la dirección de contacto que el
-relé da a los servicios de avisos.
+DNS en Porkbun: el apex va por ALIAS a `whataka-relay.onrender.com`, y `www`
+por CNAME al mismo destino. Los dos están verificados en Render
+(`POST /v1/services/{id}/custom-domains/{nombre}/verify` fuerza la
+comprobación cuando se queda en `unverified`). `hola@whataka.vip` se reenvía
+al buzón de la cuenta de Porkbun con los MX de Porkbun (`fwd1`/`fwd2`) y su
+SPF; el sitio no depende de esos registros.
 
 GitHub Pages publica una copia en `https://whataka777.github.io/Whataka/`. Es
 otro origen: otra identidad guardada y sin `/api` detrás, así que `index.html`
 manda esa visita al dominio oficial en cuanto arranca.
 
+## Portada
+
+El splash (`#splash-screen`) muestra `icons/mango-portada.png` y debajo el lema
+`SOMOS LA PEPA DEL QUESO`. La imagen va precargada en `sw.js`; si se cambia,
+sube la versión para que no se quede la vieja en caché. El servicio de Render
+tiene `autoDeploy=yes` sobre `main`: en cuanto el commit llega a GitHub, Render
+despliega solo.
+
 ## Efectos de vídeo
 
-`lib/efectos.js` dibuja el fotograma en un lienzo (fondo + filtro) y lo que se
-envía por `replaceTrack` es el lienzo, así que el efecto viaja dentro de la
-llamada cifrada. Los fondos con recorte usan MediaPipe Selfie Segmentation
-servido desde `vendor/mediapipe/` (~6 MB, solo se descarga al elegir un fondo).
-Los filtros de color no dependen de él.
+`lib/efectos.js` dibuja el fotograma en un lienzo (fondo + filtro + sombrero +
+careta) y lo que se envía por `replaceTrack` es el lienzo, así que el efecto
+viaja dentro de la llamada cifrada. Los fondos con recorte usan MediaPipe Selfie
+Segmentation servido desde `vendor/mediapipe/` (~6 MB, solo se descarga al
+elegir un fondo). Los sombreros y las caretas salen de `lib/disfraces.js`, que
+**tiene que cargarse antes** que `efectos.js`: el catálogo se divide en
+`categoria: 'sombrero'` y `categoria: 'careta'`, y el detector de cara (face-api
+en `vendor/cara/`) solo se descarga la primera vez que se elige uno.
