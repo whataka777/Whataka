@@ -1155,6 +1155,71 @@ function showIdiomaRegionModal() {
   });
 }
 
+function showTraductorMaracucho() {
+  const modulo = typeof window !== 'undefined' ? window.WhaTakaMaracucho : null;
+  if (!modulo) {
+    toast('El traductor no ha cargado todavía');
+    return;
+  }
+  const ejemplos = ['Hola amigo, ¿cómo estás?', 'Necesito un poco de dinero para el trabajo', 'Mucho gusto, pana'];
+
+  openModal('🗣️ Traductor maracucho', `
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <p style="font-size:12px;color:var(--text-muted);margin:0;">
+        Diccionario zuliano de ${modulo.palabras()} palabras y frases: cambia lo que reconoce y deja el resto tal cual.
+      </p>
+      <textarea id="trad-texto" rows="3" maxlength="280" placeholder="Escribe aquí…"
+        style="width:100%;padding:10px 12px;border-radius:12px;background:var(--bg-card);color:var(--text-strong);border:1px solid rgba(255,255,255,.12);font-family:inherit;font-size:14px;resize:vertical;box-sizing:border-box;"></textarea>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="primary-btn" id="trad-a-maracucho" style="flex:1;">A maracucho</button>
+        <button type="button" class="primary-btn" id="trad-a-espanol" style="flex:1;">A español</button>
+      </div>
+      <div id="trad-salida" aria-live="polite"
+        style="padding:12px;border-radius:12px;background:var(--bg-card);border:1px solid rgba(255,255,255,.08);min-height:44px;font-size:15px;color:var(--text-strong);word-break:break-word;"></div>
+      <p id="trad-cuenta" style="font-size:11.5px;color:var(--text-muted);margin:0;">Escribe algo y elige el sentido.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        ${ejemplos.map((ejemplo) => `<button type="button" class="trad-ejemplo" data-ejemplo="${escapeHtml(ejemplo)}" style="padding:6px 10px;border-radius:999px;background:var(--bg-card);border:1px solid rgba(255,255,255,.1);color:var(--text-muted);font-size:11.5px;cursor:pointer;">${escapeHtml(ejemplo)}</button>`).join('')}
+      </div>
+      <button type="button" class="primary-btn" id="trad-copiar" style="width:100%;">Copiar el resultado</button>
+    </div>
+  `);
+
+  const campo = $('#trad-texto');
+  const salida = $('#trad-salida');
+  const cuenta = $('#trad-cuenta');
+
+  const traduce = (sentido) => {
+    const { texto, cambios } = modulo.traducir(campo.value, sentido);
+    salida.textContent = texto || '—';
+    if (!campo.value.trim()) cuenta.textContent = 'Escribe algo y elige el sentido.';
+    else if (!cambios) cuenta.textContent = 'No reconoce ninguna palabra de este texto.';
+    else cuenta.textContent = `${cambios} ${cambios === 1 ? 'palabra cambiada' : 'palabras cambiadas'}.`;
+  };
+
+  $('#trad-a-maracucho').addEventListener('click', () => traduce(modulo.SENTIDOS.AMARACUCHO));
+  $('#trad-a-espanol').addEventListener('click', () => traduce(modulo.SENTIDOS.AESPANOL));
+  document.querySelectorAll('.trad-ejemplo').forEach((boton) => {
+    boton.addEventListener('click', () => {
+      campo.value = boton.dataset.ejemplo;
+      traduce(modulo.SENTIDOS.AMARACUCHO);
+    });
+  });
+  $('#trad-copiar').addEventListener('click', async () => {
+    const texto = salida.textContent === '—' ? '' : salida.textContent;
+    if (!texto) {
+      toast('Todavía no hay nada que copiar');
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(texto);
+      toast('Copiado');
+    } catch {
+      toast('No se pudo copiar');
+    }
+  });
+  if (campo) setTimeout(() => { try { campo.focus(); } catch {} }, 120);
+}
+
 function showDiagnosticoRepiqueModal() {
   const notifPerm = 'Notification' in window ? Notification.permission : 'unsupported';
   const notifOk = notifPerm === 'granted';
@@ -4754,7 +4819,7 @@ async function activarAvisosPush() {
 // Un solo número para todo: el de las URL de index.html, la caché del service
 // worker y esta pantalla. Sirve para saber de un vistazo qué copia se está
 // usando cuando algo no cuadra. Lo comprueba test/version.test.js.
-const WHATAKA_BUILD = '94';
+const WHATAKA_BUILD = '95';
 
 const AVISO_LLAMADAS_CLAVE = 'whataka-aviso-llamadas-oculto';
 const AVISO_LLAMADAS_DIAS = 3;
@@ -5209,6 +5274,8 @@ function bindEvents() {
   if (btnDiagRepique) btnDiagRepique.addEventListener('click', showDiagnosticoRepiqueModal);
   const btnIdiomaRegion = $('#btn-idioma-region');
   if (btnIdiomaRegion) btnIdiomaRegion.addEventListener('click', showIdiomaRegionModal);
+  const btnTraductor = $('#btn-traductor-maracucho');
+  if (btnTraductor) btnTraductor.addEventListener('click', showTraductorMaracucho);
   applyWhatakaLangTheme();
   const btnChatCamera = $('#btn-chat-camera');
   if (btnChatCamera) btnChatCamera.addEventListener('click', askStatus);

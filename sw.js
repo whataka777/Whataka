@@ -1,4 +1,4 @@
-const CACHE = 'whataka-v94';
+const CACHE = 'whataka-v95';
 const ASSETS = [
   './',
   './index.html',
@@ -9,6 +9,7 @@ const ASSETS = [
   './lib/donaciones.js',
   './lib/stickers.js',
   './lib/relay-url.js',
+  './lib/maracucho.js',
   './lib/disfraces.js',
   './lib/efectos.js',
   './lib/seguridad.js',
