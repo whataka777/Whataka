@@ -24,7 +24,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
-  <style data-stitch-css-vh="ba3ca6d9c8005ca9===
+  <style data-stitch-css-vh="edd33833ed548129===
     /* =========================================================
        Whataka · Diseño estilo WhatsApp Android en Púrpura Oscuro
        Paleta Obsidian Purple + Royal Violet + Acento Dorado Mango
@@ -70,6 +70,53 @@
       --header-h: 56px;
       --nav-h: 64px;
       --bubble-radius: 16px;
+    }
+
+    /* ============ MODO ZULIA DORADO (Solo cuando el usuario activa la bandera del Zulia) ============ */
+    html[data-theme=&#34;zulia-gold&#34;] {
+      --bg-main: #181308;
+      --bg-bar: #120E05;
+      --bg-bar-2: #241C0B;
+      --bg-card: #2B220D;
+      --bg-panel: #362A10;
+      --bg-panel-hover: #453615;
+      --wallpaper: #181308;
+      --blue-primary: #D4AF37;
+      --blue-deep: #997415;
+      --blue-dark: #664C0A;
+      --blue-glow: #FFE082;
+      --purple-primary: #D4AF37;
+      --purple-deep: #997415;
+      --purple-dark: #664C0A;
+      --purple-glow: #FFE082;
+      --accent: #FFD54F;
+      --accent-gold: #FFD54F;
+      --bubble-out: #B8860B;
+      --bubble-out-2: #7A5805;
+      --bubble-in: #2B220D;
+      --text-main: #FFF4D2;
+      --text-muted: #E6D298;
+      --text-dim: #B8A366;
+      --border-color: rgba(255, 213, 79, 0.28);
+      --divider: rgba(255, 213, 79, 0.14);
+    }
+
+    .zulia-maracucho-banner {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 6px 12px;
+      background: linear-gradient(90deg, #997415, #D4AF37, #997415);
+      color: #181308;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+    html[data-theme=&#34;zulia-gold&#34;] .zulia-maracucho-banner {
+      display: flex;
     }
 
     * {
@@ -314,9 +361,10 @@
       background: none; border: none;
       color: var(--text-muted);
       display: flex; flex-direction: column; align-items: center; gap: 3px;
-      font-size: 10.5px;
+      font-size: 10px;
+      white-space: nowrap;
       cursor: pointer;
-      flex: 1; padding: 6px 0;
+      flex: 1; padding: 6px 2px;
       position: relative;
     }
     .nav-item i, .nav-item .nav-emoji { font-size: 19px; line-height: 1; }
@@ -1148,9 +1196,31 @@
       box-shadow: 0 4px 18px rgba(0,0,0,.5); display: none;
     }
     .call-overlay.local-on .call-local-video { display: block; }
+    .call-participants-grid {
+      position: absolute; inset: 16px 12px 110px;
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;
+      z-index: 2; align-content: center;
+    }
+    .call-participants-grid[hidden] { display: none; }
+    .call-participant-tile {
+      position: relative; border-radius: 14px; overflow: hidden;
+      background: rgba(34, 30, 40, 0.92); border: 1px solid rgba(255,255,255,0.14);
+      min-height: 150px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .call-participant-tile video { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; }
+    .call-participant-name {
+      position: absolute; bottom: 8px; left: 8px; right: 8px;
+      background: rgba(0,0,0,0.6); color: #fff; font-size: 11.5px; font-weight: 600;
+      padding: 3px 8px; border-radius: 999px; text-align: center;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
     .call-actions {
-      position: absolute; bottom: 40px; left: 0; right: 0;
-      display: flex; gap: 22px; justify-content: center; z-index: 5;
+      position: absolute; bottom: 26px; left: 14px; right: 14px;
+      padding: 12px 14px; border-radius: 26px;
+      background: rgba(16, 13, 22, 0.84);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; z-index: 5;
     }
     .call-incoming {
       position: absolute; bottom: 40px; left: 0; right: 0;
@@ -1196,8 +1266,8 @@
     .call-btn.activo { background: var(--accent-gold); color: #10243a; }
     @keyframes latidoEfecto { 50% { opacity: .45; } }
     .call-btn {
-      width: 62px; height: 62px; border-radius: 50%; border: none; cursor: pointer;
-      background: rgba(255,255,255,.16); color: #fff; font-size: 22px;
+      width: 52px; height: 52px; border-radius: 50%; border: none; cursor: pointer;
+      background: rgba(255,255,255,.16); color: #fff; font-size: 19px;
       display: inline-flex; align-items: center; justify-content: center;
       transition: transform .12s ease, background .12s ease;
     }
@@ -1372,6 +1442,53 @@
       --header-h: 56px;
       --nav-h: 64px;
       --bubble-radius: 16px;
+    }
+
+    /* ============ MODO ZULIA DORADO (Solo cuando el usuario activa la bandera del Zulia) ============ */
+    html[data-theme="zulia-gold"] {
+      --bg-main: #181308;
+      --bg-bar: #120E05;
+      --bg-bar-2: #241C0B;
+      --bg-card: #2B220D;
+      --bg-panel: #362A10;
+      --bg-panel-hover: #453615;
+      --wallpaper: #181308;
+      --blue-primary: #D4AF37;
+      --blue-deep: #997415;
+      --blue-dark: #664C0A;
+      --blue-glow: #FFE082;
+      --purple-primary: #D4AF37;
+      --purple-deep: #997415;
+      --purple-dark: #664C0A;
+      --purple-glow: #FFE082;
+      --accent: #FFD54F;
+      --accent-gold: #FFD54F;
+      --bubble-out: #B8860B;
+      --bubble-out-2: #7A5805;
+      --bubble-in: #2B220D;
+      --text-main: #FFF4D2;
+      --text-muted: #E6D298;
+      --text-dim: #B8A366;
+      --border-color: rgba(255, 213, 79, 0.28);
+      --divider: rgba(255, 213, 79, 0.14);
+    }
+
+    .zulia-maracucho-banner {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 6px 12px;
+      background: linear-gradient(90deg, #997415, #D4AF37, #997415);
+      color: #181308;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+    html[data-theme="zulia-gold"] .zulia-maracucho-banner {
+      display: flex;
     }
 
     * {
@@ -1616,9 +1733,10 @@
       background: none; border: none;
       color: var(--text-muted);
       display: flex; flex-direction: column; align-items: center; gap: 3px;
-      font-size: 10.5px;
+      font-size: 10px;
+      white-space: nowrap;
       cursor: pointer;
-      flex: 1; padding: 6px 0;
+      flex: 1; padding: 6px 2px;
       position: relative;
     }
     .nav-item i, .nav-item .nav-emoji { font-size: 19px; line-height: 1; }
@@ -2450,9 +2568,31 @@
       box-shadow: 0 4px 18px rgba(0,0,0,.5); display: none;
     }
     .call-overlay.local-on .call-local-video { display: block; }
+    .call-participants-grid {
+      position: absolute; inset: 16px 12px 110px;
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;
+      z-index: 2; align-content: center;
+    }
+    .call-participants-grid[hidden] { display: none; }
+    .call-participant-tile {
+      position: relative; border-radius: 14px; overflow: hidden;
+      background: rgba(34, 30, 40, 0.92); border: 1px solid rgba(255,255,255,0.14);
+      min-height: 150px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .call-participant-tile video { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; }
+    .call-participant-name {
+      position: absolute; bottom: 8px; left: 8px; right: 8px;
+      background: rgba(0,0,0,0.6); color: #fff; font-size: 11.5px; font-weight: 600;
+      padding: 3px 8px; border-radius: 999px; text-align: center;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
     .call-actions {
-      position: absolute; bottom: 40px; left: 0; right: 0;
-      display: flex; gap: 22px; justify-content: center; z-index: 5;
+      position: absolute; bottom: 26px; left: 14px; right: 14px;
+      padding: 12px 14px; border-radius: 26px;
+      background: rgba(16, 13, 22, 0.84);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; z-index: 5;
     }
     .call-incoming {
       position: absolute; bottom: 40px; left: 0; right: 0;
@@ -2498,8 +2638,8 @@
     .call-btn.activo { background: var(--accent-gold); color: #10243a; }
     @keyframes latidoEfecto { 50% { opacity: .45; } }
     .call-btn {
-      width: 62px; height: 62px; border-radius: 50%; border: none; cursor: pointer;
-      background: rgba(255,255,255,.16); color: #fff; font-size: 22px;
+      width: 52px; height: 52px; border-radius: 50%; border: none; cursor: pointer;
+      background: rgba(255,255,255,.16); color: #fff; font-size: 19px;
       display: inline-flex; align-items: center; justify-content: center;
       transition: transform .12s ease, background .12s ease;
     }
@@ -2669,6 +2809,14 @@
 
     <!-- ============ PANTALLA PRINCIPAL ============ -->
     <div id="home-screen" class="screen active">
+      <div id="zulia-maracucho-banner" class="zulia-maracucho-banner" aria-live="polite">
+        <svg width="22" height="14" viewBox="0 0 22 14" aria-hidden="true" style="border-radius:2px;flex-shrink:0;">
+          <rect width="22" height="7" fill="#0038A8"></rect>
+          <rect y="7" width="22" height="7" fill="#111111"></rect>
+          <circle cx="11" cy="7" r="3.4" fill="#FFD54F"></circle>
+        </svg>
+        <span>Aquí solo se habla MARACUCHO</span>
+      </div>
       <header class="app-bar">
         <div class="brand">
           <svg class="wt-logo wt-logo--sm" viewBox="0 0 96 96" aria-hidden="true"><use href="#wt-logo"></use></svg>
@@ -3000,6 +3148,24 @@
               </div>
             </div>
 
+            <!-- 4c. DIAGNÓSTICO DE REPIQUE (APP CERRADA) -->
+            <div class="quantum-setting-item" id="btn-diagnostico-repique">
+              <div class="quantum-setting-icon"><i class="fa-solid fa-phone-volume"></i></div>
+              <div class="quantum-setting-content">
+                <h4>DIAGNÓSTICO DE REPIQUE</h4>
+                <p id="diagnostico-repique-estado">Verifica avisos, PWA y batería para sonar con la app cerrada</p>
+              </div>
+            </div>
+
+            <!-- 4d. IDIOMA Y REGIÓN (MULTI-LENGUAJE + ZULIA) -->
+            <div class="quantum-setting-item" id="btn-idioma-region">
+              <div class="quantum-setting-icon"><i class="fa-solid fa-globe"></i></div>
+              <div class="quantum-setting-content">
+                <h4>IDIOMA Y REGIÓN</h4>
+                <p id="idioma-region-estado">Español · Multi-lenguaje global</p>
+              </div>
+            </div>
+
             <!-- 5. DATA & STORAGE -->
             <div class="quantum-setting-item" id="btn-relay">
               <div class="quantum-setting-icon"><i class="fa-solid fa-cloud-arrow-up"></i></div>
@@ -3200,6 +3366,7 @@
     <!-- OVERLAY DE LLAMADA (audio/vídeo P2P) -->
     <div id="call-overlay" class="call-overlay">
       <video id="call-remote-video" class="call-remote-video" playsinline autoplay></video>
+      <div id="call-participants-grid" class="call-participants-grid" hidden></div>
       <div class="call-stage" id="call-stage">
         <div class="avatar call-avatar" id="call-avatar" style="width:96px;height:96px;font-size:42px"></div>
         <h3 id="call-name" class="call-name">Contacto</h3>
@@ -3208,9 +3375,13 @@
       </div>
       <video id="call-local-video" class="call-local-video" playsinline autoplay muted></video>
       <div class="call-actions" id="call-actions">
-        <button id="call-toggle-mute" class="call-btn" title="Silenciar micrófono"><i class="fa-solid fa-microphone"></i></button>
+        <button id="call-flip-cam" class="call-btn" title="Voltear cámara"><i class="fa-solid fa-camera-rotate"></i></button>
+        <button id="call-toggle-speaker" class="call-btn" title="Altavoz"><i class="fa-solid fa-volume-high"></i></button>
         <button id="call-toggle-video" class="call-btn" title="Activar/desactivar cámara"><i class="fa-solid fa-video"></i></button>
-        <button id="call-efectos-btn" class="call-btn" title="Fondos y filtros" style="display:none"><i class="fa-solid fa-pencil"></i></button>
+        <button id="call-toggle-mute" class="call-btn" title="Silenciar micrófono"><i class="fa-solid fa-microphone"></i></button>
+        <button id="call-add-peer" class="call-btn" title="Añadir persona (llamada múltiple)"><i class="fa-solid fa-user-plus"></i></button>
+        <button id="call-open-chat" class="call-btn" title="Enviar fotos, ubicación o documentos"><i class="fa-solid fa-comment-dots"></i></button>
+        <button id="call-efectos-btn" class="call-btn" title="Fondos y filtros" style="display:none"><i class="fa-solid fa-wand-magic-sparkles"></i></button>
         <button id="call-hangup" class="call-btn call-btn-danger" title="Colgar"><i class="fa-solid fa-phone-slash"></i></button>
       </div>
       <div class="call-efectos" id="call-efectos" hidden>
