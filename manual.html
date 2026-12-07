@@ -506,10 +506,20 @@ de tu red de verdad y te dice qué esperar:</p>
   <li><strong>Solo misma Wi-Fi:</strong> sin repetidor ni dirección pública, los
       dos teléfonos tienen que estar en la misma red.</li>
 </ul>
-<p>El repetidor TURN se configura en el relé con las variables
-<code>ICE_TURN_URL</code>, <code>ICE_TURN_USERNAME</code> e
-<code>ICE_TURN_CREDENTIAL</code>. Mientras no esté, el audio y el vídeo van
-directos de un teléfono a otro, sin pasar por ningún servidor.</p>
+<p>Hay dos formas de poner un repetidor TURN:</p>
+<ul>
+  <li><strong>En tu teléfono, sin tocar nada más:</strong> abre
+      <strong>Ajustes → REPETIDOR TURN</strong>, pega la dirección, el usuario y
+      la clave de tu proveedor (Cloudflare, Metered, un coturn propio) y toca
+      <strong>Guardar</strong>. El botón <strong>Probar</strong> comprueba al
+      momento si ese repetidor entrega candidatos. Se guarda solo en tu teléfono,
+      así que hay que repetirlo en el de la otra persona.</li>
+  <li><strong>Para todos a la vez:</strong> en el relé, con las variables
+      <code>ICE_TURN_URL</code>, <code>ICE_TURN_USERNAME</code> e
+      <code>ICE_TURN_CREDENTIAL</code>.</li>
+</ul>
+<p>Mientras no haya repetidor, el audio y el vídeo van directos de un teléfono a
+otro, sin pasar por ningún servidor.</p>
 
 <h2 id="efectos"><span class="num">7</span> Efectos de vídeo</h2>
 <p>En una videollamada, toca el lápiz de la barra inferior para abrir el panel de efectos. Lo que eliges se dibuja en un lienzo y se envía al otro lado dentro de la llamada cifrada.</p>

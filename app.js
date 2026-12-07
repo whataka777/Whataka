@@ -3643,6 +3643,116 @@ async function cargarIceServers() {
         || (Array.isArray(s.urls) && s.urls.some((u) => String(u).includes('turn:'))));
     }
   } catch {}
+  aplicaTurnPropio();
+}
+
+// El TURN que el usuario haya guardado en Ajustes manda sobre lo que publique el
+// relé: así una llamada puede conectar sin tocar el servidor.
+function aplicaTurnPropio() {
+  const modulo = typeof window !== 'undefined' ? window.WhaTakaTurn : null;
+  if (!modulo) return false;
+  const guardado = modulo.lee(window.localStorage);
+  const analisis = guardado ? modulo.analiza(guardado) : { ok: false };
+  if (!analisis.ok) return false;
+  RTC_CONFIG.iceServers = modulo.añade(RTC_CONFIG.iceServers, analisis.servidor);
+  call.hayTurn = true;
+  return true;
+}
+
+function showTurnPropio() {
+  const modulo = typeof window !== 'undefined' ? window.WhaTakaTurn : null;
+  if (!modulo) {
+    toast('El módulo TURN no ha cargado todavía');
+    return;
+  }
+  const guardado = modulo.lee(window.localStorage) || {};
+  const analisis = modulo.analiza(guardado);
+  const campo = (id, etiqueta, valor, tipo, ejemplo) => `
+    <label style="display:block;font-size:12px;color:var(--text-muted);margin-bottom:4px;">${etiqueta}</label>
+    <input id="${id}" type="${tipo}" value="${escapeHtml(valor)}" placeholder="${escapeHtml(ejemplo)}" autocomplete="off"
+      style="width:100%;padding:10px 12px;border-radius:12px;background:var(--bg-card);color:var(--text-strong);border:1px solid rgba(255,255,255,.12);font-family:inherit;font-size:14px;box-sizing:border-box;margin-bottom:10px;">`;
+
+  openModal('🔁 Repetidor TURN', `
+    <div>
+      <p style="font-size:12.5px;color:var(--text-muted);margin:0 0 10px;">
+        Si tus llamadas se quedan en «Conectando», tu red no deja el enlace directo. Pega aquí las credenciales de un repetidor TURN (Cloudflare, Metered, coturn propio) y se usarán antes de llamar.
+      </p>
+      ${campo('turn-url', 'Dirección', guardado.url || '', 'text', 'turn:tu-servidor.com:3478')}
+      ${campo('turn-usuario', 'Usuario', guardado.usuario || '', 'text', 'usuario')}
+      ${campo('turn-credencial', 'Clave', guardado.credencial || '', 'password', 'clave')}
+      <div id="turn-estado" style="font-size:12px;color:${analisis.ok ? 'var(--online)' : 'var(--text-muted)'};margin-bottom:10px;">
+        ${analisis.ok ? 'Guardado y en uso.' : 'Sin repetidor propio: las llamadas usan solo el relé.'}
+      </div>
+      <div class="modal-btn-row">
+        <button class="ghost-btn" id="turn-borrar">Borrar</button>
+        <button class="primary-btn" id="turn-probar">Probar</button>
+        <button class="primary-btn" id="turn-guardar">Guardar</button>
+      </div>
+    </div>
+  `);
+
+  const leeCampos = () => ({
+    url: $('#turn-url').value,
+    usuario: $('#turn-usuario').value,
+    credencial: $('#turn-credencial').value,
+  });
+
+  $('#turn-guardar').addEventListener('click', () => {
+    const datos = leeCampos();
+    const revision = modulo.analiza(datos);
+    const estado = $('#turn-estado');
+    if (!revision.ok) {
+      const motivos = {
+        'sin-url': 'Falta la dirección del repetidor.',
+        'url-invalida': 'La dirección debe empezar por turn: o turns:.',
+        'sin-credenciales': 'Faltan el usuario o la clave.',
+      };
+      estado.style.color = 'var(--accent-gold)';
+      estado.textContent = motivos[revision.motivo] || 'Revisa los datos.';
+      return;
+    }
+    modulo.guarda(window.localStorage, datos);
+    aplicaTurnPropio();
+    estado.style.color = 'var(--online)';
+    estado.textContent = 'Guardado. Se usará en la próxima llamada.';
+    toast('Repetidor TURN guardado');
+  });
+
+  $('#turn-borrar').addEventListener('click', () => {
+    modulo.borra(window.localStorage);
+    RTC_CONFIG.iceServers = RTC_CONFIG.iceServers.filter((s) => {
+      const urls = Array.isArray(s.urls) ? s.urls : [s.urls];
+      return !urls.some((u) => String(u).startsWith('turn:') || String(u).startsWith('turns:'));
+    });
+    call.hayTurn = false;
+    ['turn-url', 'turn-usuario', 'turn-credencial'].forEach((id) => { const el = $('#' + id); if (el) el.value = ''; });
+    const estado = $('#turn-estado');
+    estado.style.color = 'var(--text-muted)';
+    estado.textContent = 'Sin repetidor propio: las llamadas usan solo el relé.';
+    toast('Repetidor TURN borrado');
+  });
+
+  $('#turn-probar').addEventListener('click', async () => {
+    const estado = $('#turn-estado');
+    const revision = modulo.analiza(leeCampos());
+    if (!revision.ok) {
+      estado.style.color = 'var(--accent-gold)';
+      estado.textContent = 'Completa los datos antes de probar.';
+      return;
+    }
+    estado.style.color = 'var(--text-muted)';
+    estado.textContent = 'Probando el repetidor…';
+    const anteriores = RTC_CONFIG.iceServers;
+    RTC_CONFIG.iceServers = [revision.servidor];
+    try {
+      const resultado = await pruebaIce(7000);
+      const veredicto = LL.veredictoIce(resultado);
+      estado.style.color = veredicto.estado === 'ok' ? 'var(--online)' : 'var(--accent-gold)';
+      estado.textContent = `${veredicto.texto} Candidatos: ${resultado.tipos.join(', ') || 'ninguno'}.`;
+    } finally {
+      RTC_CONFIG.iceServers = anteriores;
+    }
+  });
 }
 
 function callEl(id) { return document.getElementById(id); }
@@ -4861,7 +4971,7 @@ async function activarAvisosPush() {
 // Un solo número para todo: el de las URL de index.html, la caché del service
 // worker y esta pantalla. Sirve para saber de un vistazo qué copia se está
 // usando cuando algo no cuadra. Lo comprueba test/version.test.js.
-const WHATAKA_BUILD = '96';
+const WHATAKA_BUILD = '97';
 
 const AVISO_LLAMADAS_CLAVE = 'whataka-aviso-llamadas-oculto';
 const AVISO_LLAMADAS_DIAS = 3;
@@ -5343,6 +5453,9 @@ function bindEvents() {
   if (btnIdiomaRegion) btnIdiomaRegion.addEventListener('click', showIdiomaRegionModal);
   const btnTraductor = $('#btn-traductor-maracucho');
   if (btnTraductor) btnTraductor.addEventListener('click', showTraductorMaracucho);
+  const btnTurn = $('#btn-turn-propio');
+  if (btnTurn) btnTurn.addEventListener('click', showTurnPropio);
+  aplicaTurnPropio();
   applyWhatakaLangTheme();
   const btnChatCamera = $('#btn-chat-camera');
   if (btnChatCamera) btnChatCamera.addEventListener('click', askStatus);
