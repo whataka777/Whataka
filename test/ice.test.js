@@ -46,6 +46,23 @@ test('GET /api/ice devuelve STUN por defecto', async () => {
   }
 });
 
+test('GET /api/ice sin peerId no entrega las credenciales del repetidor', async () => {
+  const srv = arranca({
+    ICE_TURN_URL: 'turn:relay.example:3478',
+    ICE_TURN_USERNAME: 'usuario',
+    ICE_TURN_CREDENTIAL: 'secreto',
+  });
+  try {
+    await esperaSalud();
+    const data = await fetch(`http://localhost:${PORT}/api/ice`).then((r) => r.json());
+    const todo = JSON.stringify(data);
+    assert.ok(!todo.includes('turn:'), 'no debe aparecer el repetidor');
+    assert.ok(!todo.includes('secreto'), 'no debe aparecer la clave');
+  } finally {
+    srv.kill();
+  }
+});
+
 test('GET /api/ice incluye TURN cuando se configura por entorno', async () => {
   const srv = arranca({
     ICE_TURN_URL: 'turn:relay.example:3478',
@@ -54,7 +71,7 @@ test('GET /api/ice incluye TURN cuando se configura por entorno', async () => {
   });
   try {
     await esperaSalud();
-    const r = await fetch(`http://localhost:${PORT}/api/ice`);
+    const r = await fetch(`http://localhost:${PORT}/api/ice?peerId=wt17MCiJQqm278BkjWLQBbpPWP5QMuoQ6V1Bpu8NJZMzn6y`);
     const data = await r.json();
     const turn = data.iceServers.find((s) => JSON.stringify(s.urls).includes('turn:'));
     assert.ok(turn, 'debe haber un servidor TURN');

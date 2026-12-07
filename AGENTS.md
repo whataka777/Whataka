@@ -190,6 +190,12 @@ en `vendor/cara/`) solo se descarga la primera vez que se elige uno.
 
 ## Repetidor TURN central
 
+Estado actual: configurado con Metered (cuenta gratuita de 20 GB) mediante los
+secretos del repo `TURN_URL`, `TURN_USERNAME` y `TURN_CREDENTIAL`, aplicados por
+`turn-config.yml`. El relé solo entrega el TURN a quien llama con un `peerId`
+válido (`/api/ice?peerId=...`): abrir la dirección a mano devuelve STUN y nada
+más.
+
 Lo normal es configurarlo una vez para todos: `.github/workflows/turn-config.yml`
 escribe `ICE_TURN_URL`, `ICE_TURN_USERNAME` e `ICE_TURN_CREDENTIAL` en el
 servicio de Render usando los secretos del repo `TURN_URL`, `TURN_USERNAME` y

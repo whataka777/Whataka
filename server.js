@@ -442,6 +442,9 @@ app.get('/api/ice', async (req, res) => {
   const stun = (process.env.ICE_STUN_URLS || 'stun:stun.l.google.com:19302,stun:stun1.l.google.com:19302')
     .split(',').map((s) => s.trim()).filter(Boolean);
   const iceServers = [{ urls: stun }];
+  // El TURN solo se entrega a un teléfono identificado: abrir la dirección a
+  // mano devuelve STUN y nada más, así que las credenciales no quedan a la vista.
+  if (!validatePeerId(String(req.query.peerId || ''))) return res.json({ iceServers });
   const frescos = await servidoresTurnFrescos();
   if (frescos && frescos.length) {
     iceServers.push(...frescos);

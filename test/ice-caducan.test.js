@@ -61,7 +61,7 @@ test('publica el TURN del proveedor y nunca la clave larga', async () => {
     ICE_TURN_API_TTL: '1800',
   });
   try {
-    const datos = await fetch(`${base}/api/ice`).then((r) => r.json());
+    const datos = await fetch(`${base}/api/ice?peerId=wt17MCiJQqm278BkjWLQBbpPWP5QMuoQ6V1Bpu8NJZMzn6y`).then((r) => r.json());
     const turn = datos.iceServers.find((s) => String(s.urls).includes('turn:'));
     assert.ok(turn, 'debe haber un servidor TURN');
     assert.equal(turn.username, 'usuario-corto');
@@ -69,8 +69,8 @@ test('publica el TURN del proveedor y nunca la clave larga', async () => {
     assert.ok(!JSON.stringify(datos).includes('clave-larga-que-no-debe-salir'));
 
     const antes = peticiones;
-    await fetch(`${base}/api/ice`);
-    await fetch(`${base}/api/ice`);
+    await fetch(`${base}/api/ice?peerId=wt17MCiJQqm278BkjWLQBbpPWP5QMuoQ6V1Bpu8NJZMzn6y`);
+    await fetch(`${base}/api/ice?peerId=wt17MCiJQqm278BkjWLQBbpPWP5QMuoQ6V1Bpu8NJZMzn6y`);
     assert.equal(peticiones, antes, 'la segunda y la tercera petición salen de la caché');
   } finally {
     hijo.kill();
@@ -85,11 +85,11 @@ test('si el proveedor falla se queda con lo último bueno', async () => {
     ICE_TURN_API_TTL: '0',
   });
   try {
-    const primera = await fetch(`${base}/api/ice`).then((r) => r.json());
+    const primera = await fetch(`${base}/api/ice?peerId=wt17MCiJQqm278BkjWLQBbpPWP5QMuoQ6V1Bpu8NJZMzn6y`).then((r) => r.json());
     assert.ok(primera.iceServers.some((s) => String(s.urls).includes('turn:')));
 
     responder = () => ({ error: 'sin saldo' });
-    const segunda = await fetch(`${base}/api/ice`).then((r) => r.json());
+    const segunda = await fetch(`${base}/api/ice?peerId=wt17MCiJQqm278BkjWLQBbpPWP5QMuoQ6V1Bpu8NJZMzn6y`).then((r) => r.json());
     const turn = segunda.iceServers.find((s) => String(s.urls).includes('turn:'));
     assert.ok(turn, 'sigue sirviendo el último bueno');
     assert.equal(turn.credential, 'clave-corta');
@@ -110,7 +110,7 @@ test('sin servicio de credenciales se usan las variables fijas de siempre', asyn
     ICE_TURN_CREDENTIAL: 'fija',
   });
   try {
-    const datos = await fetch(`${base}/api/ice`).then((r) => r.json());
+    const datos = await fetch(`${base}/api/ice?peerId=wt17MCiJQqm278BkjWLQBbpPWP5QMuoQ6V1Bpu8NJZMzn6y`).then((r) => r.json());
     const turn = datos.iceServers.find((s) => String(s.urls).includes('turn:'));
     assert.equal(turn.username, 'fijo');
     assert.equal(turn.credential, 'fija');

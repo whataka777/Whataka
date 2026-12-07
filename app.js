@@ -3696,7 +3696,7 @@ async function cargarIceServers() {
   try {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 6000);
-    const res = await fetch(`${RELAY_HTTP}/api/ice`, { cache: 'no-store', signal: ctrl.signal });
+    const res = await fetch(`${RELAY_HTTP}/api/ice?peerId=${encodeURIComponent(state.identity.peerId)}`, { cache: 'no-store', signal: ctrl.signal });
     clearTimeout(timer);
     if (!res.ok) return;
     const data = await res.json();
@@ -5034,7 +5034,7 @@ async function activarAvisosPush() {
 // Un solo número para todo: el de las URL de index.html, la caché del service
 // worker y esta pantalla. Sirve para saber de un vistazo qué copia se está
 // usando cuando algo no cuadra. Lo comprueba test/version.test.js.
-const WHATAKA_BUILD = '101';
+const WHATAKA_BUILD = '102';
 
 const AVISO_LLAMADAS_CLAVE = 'whataka-aviso-llamadas-oculto';
 const AVISO_LLAMADAS_DIAS = 3;
@@ -5248,7 +5248,7 @@ async function showDiagnostico() {
   add('Mensajes', 'ok', String(mensajes));
 
   try {
-    const res = await fetchConTiempo(`${RELAY_HTTP}/api/ice`, 8000);
+    const res = await fetchConTiempo(`${RELAY_HTTP}/api/ice?peerId=${encodeURIComponent(state.identity.peerId)}`, 8000);
     if (res.ok) {
       const data = await res.json();
       const servidores = Array.isArray(data.iceServers) ? data.iceServers : [];
