@@ -1,4 +1,4 @@
-const CACHE = 'whataka-v92';
+const CACHE = 'whataka-v93';
 const ASSETS = [
   './',
   './index.html',
@@ -27,6 +27,10 @@ self.addEventListener('install', (event) => {
       .then(() => self.skipWaiting())
       .catch(() => self.skipWaiting()),
   );
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {

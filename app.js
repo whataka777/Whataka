@@ -4309,6 +4309,10 @@ function sincronizaBotonesLlamada() {
   if (acc && (!call.maquina || call.maquina.estado !== 'sonando')) acc.style.display = '';
 }
 
+function recargaPendienteActualizacion() {
+  if (window.__whatakaRecargaPendiente) setTimeout(() => location.reload(), 800);
+}
+
 function terminaLlamada(motivo, aviso) {
   if (call.esperandoRespuesta) { clearTimeout(call.esperandoRespuesta); call.esperandoRespuesta = null; }
   paraTimerLlamada();
@@ -4363,6 +4367,7 @@ function terminaLlamada(motivo, aviso) {
   if (typeof stopRingtone === 'function') stopRingtone();
   if (aviso) toast(aviso, 6000);
   call.maquina = LL ? LL.crear() : null;
+  if (typeof recargaPendienteActualizacion === 'function') recargaPendienteActualizacion();
 }
 
 function alternarMute() {
@@ -4749,7 +4754,7 @@ async function activarAvisosPush() {
 // Un solo número para todo: el de las URL de index.html, la caché del service
 // worker y esta pantalla. Sirve para saber de un vistazo qué copia se está
 // usando cuando algo no cuadra. Lo comprueba test/version.test.js.
-const WHATAKA_BUILD = '92';
+const WHATAKA_BUILD = '93';
 
 const AVISO_LLAMADAS_CLAVE = 'whataka-aviso-llamadas-oculto';
 const AVISO_LLAMADAS_DIAS = 3;
@@ -5351,7 +5356,49 @@ async function boot() {
   cargarIceServers();
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
-    navigator.serviceWorker.register('./sw.js').catch((err) => console.warn('SW', err));
+    let actualizando = false;
+    let recargaPendiente = false;
+    const aplicarRecarga = () => {
+      if (!recargaPendiente) return;
+      if (call.maquina && !call.maquina.terminada) return;
+      recargaPendiente = false;
+      window.__whatakaRecargaPendiente = false;
+      location.reload();
+    };
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!actualizando) return;
+      actualizando = false;
+      recargaPendiente = true;
+      window.__whatakaRecargaPendiente = true;
+      aplicarRecarga();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') aplicarRecarga();
+    });
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+      .then((reg) => {
+        const revisar = () => {
+          if (!navigator.serviceWorker.controller) return;
+          if (reg.waiting) {
+            actualizando = true;
+            reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+          }
+        };
+        reg.addEventListener('updatefound', () => {
+          const nuevo = reg.installing;
+          if (!nuevo) return;
+          nuevo.addEventListener('statechange', () => {
+            if (nuevo.state === 'installed' && navigator.serviceWorker.controller) {
+              actualizando = true;
+              if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+            }
+          });
+        });
+        revisar();
+        reg.update().catch(() => {});
+        setInterval(() => reg.update().catch(() => {}), 60 * 60 * 1000);
+      })
+      .catch((err) => console.warn('SW', err));
   }
 
   hideSplash();
