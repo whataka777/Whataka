@@ -188,6 +188,15 @@ elegir un fondo). Los sombreros y las caretas salen de `lib/disfraces.js`, que
 `categoria: 'sombrero'` y `categoria: 'careta'`, y el detector de cara (face-api
 en `vendor/cara/`) solo se descarga la primera vez que se elige uno.
 
+## Repetidor TURN central
+
+Lo normal es configurarlo una vez para todos: `.github/workflows/turn-config.yml`
+escribe `ICE_TURN_URL`, `ICE_TURN_USERNAME` e `ICE_TURN_CREDENTIAL` en el
+servicio de Render usando los secretos del repo `TURN_URL`, `TURN_USERNAME` y
+`TURN_CREDENTIAL`, y pide un despliegue. El relé las publica en `/api/ice` y la
+app las aplica en todos los teléfonos. El campo de Ajustes queda como excepción
+para un teléfono concreto.
+
 ## Repique con la app cerrada
 
 El relé guarda en memoria las suscripciones push (`lib/push.js`) y las exporta a

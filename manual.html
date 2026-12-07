@@ -456,13 +456,34 @@ caretas necesitan detectar la cara: la primera vez tardan unos segundos en
 descargar el detector.</p>
 
 <h3>Que suene con la app cerrada</h3>
+<p>Con Whataka cerrada, una llamada solo puede avisarte si tu teléfono está
+registrado para recibir avisos. Ese registro se hace una vez por teléfono y se
+mantiene hasta que borres los datos del navegador. Tarda dos minutos:</p>
 <ol class="pasos">
-  <li>Activa los avisos (capítulo 3).</li>
-  <li>Si tienes iPhone, la app <strong>tiene que estar añadida a la pantalla de
-      inicio</strong>: Safari no entrega avisos a webs sueltas.</li>
-  <li>Quien llama espera unos segundos más cuando el otro está desconectado: el
-      relé despierta el teléfono y abre la app.</li>
+  <li>Abre Whataka desde el <strong>icono de la pantalla de inicio</strong>, no
+      desde un enlace suelto del navegador. En iPhone es obligatorio.</li>
+  <li>Entra en <strong>Ajustes → DIAGNÓSTICO DE REPIQUE</strong>.</li>
+  <li>Si la fila <strong>Avisos de llamada (Push)</strong> está en amarillo,
+      toca <strong>Activar</strong> y acepta el permiso cuando el teléfono lo
+      pregunte.</li>
+  <li>Toca <strong>Probar aviso</strong>. La app registra el teléfono y el relé
+      le manda una notificación de prueba; debe responder «Aviso enviado».</li>
+  <li>Cierra Whataka del todo, incluida la pestaña reciente, y espera unos
+      segundos.</li>
+  <li>Debe aparecer una notificación que dice <strong>«Avisos de Whataka: todo
+      listo»</strong>. Cuando la veas, las llamadas te van a sonar con la app
+      cerrada.</li>
 </ol>
+<p>La fila <strong>Registro en el relé</strong> te dice en cualquier momento
+cuántos teléfonos de tu cuenta pueden despertarse. Si vuelve a cero, repite los
+pasos: el servidor gratuito pierde la lista cada vez que se reinicia.</p>
+<div class="aviso ojo"><b>Si el aviso de prueba no llega</b>Revisa tres cosas en
+este orden: que los avisos de Whataka estén permitidos en el navegador y en los
+ajustes del sistema; que la app se haya abierto desde su icono (en iPhone, iOS
+16.4 o superior); y que en Android la batería de Whataka esté
+<strong>sin restricciones</strong>, porque si no el sistema duerme el aviso. Si
+el botón responde «Este teléfono no pudo registrarse», el permiso está bloqueado:
+vuelve a permitirlo y prueba otra vez.</div>
 
 <h3>Elegir el tono de llamada</h3>
 <p>En <strong>Ajustes → Tipo de repique</strong> puedes escuchar y elegir el tono
@@ -516,18 +537,22 @@ de tu red de verdad y te dice qué esperar:</p>
   <li><strong>Solo misma Wi-Fi:</strong> sin repetidor ni dirección pública, los
       dos teléfonos tienen que estar en la misma red.</li>
 </ul>
-<p>Hay dos formas de poner un repetidor TURN:</p>
+<p>El repetidor se configura <strong>una sola vez, en el servidor</strong>, y
+lo usan todos los teléfonos sin que nadie tenga que escribir nada:</p>
 <ul>
-  <li><strong>En tu teléfono, sin tocar nada más:</strong> abre
-      <strong>Ajustes → REPETIDOR TURN</strong>, pega la dirección, el usuario y
-      la clave de tu proveedor (Cloudflare, Metered, un coturn propio) y toca
-      <strong>Guardar</strong>. El botón <strong>Probar</strong> comprueba al
-      momento si ese repetidor entrega candidatos. Se guarda solo en tu teléfono,
-      así que hay que repetirlo en el de la otra persona.</li>
-  <li><strong>Para todos a la vez:</strong> en el relé, con las variables
-      <code>ICE_TURN_URL</code>, <code>ICE_TURN_USERNAME</code> e
-      <code>ICE_TURN_CREDENTIAL</code>.</li>
+  <li><strong>Configuración central, la normal:</strong> en el relé, con las
+      variables <code>ICE_TURN_URL</code>, <code>ICE_TURN_USERNAME</code> e
+      <code>ICE_TURN_CREDENTIAL</code>. La app las recibe al arrancar y las
+      aplica en todas las llamadas, en cualquier teléfono, sin tocar los
+      aparatos de nadie.</li>
+  <li><strong>Excepción, solo en un teléfono:</strong> <strong>Ajustes →
+      REPETIDOR TURN</strong> sirve para probar otro repetidor o para salir del
+      paso cuando el servidor todavía no lo tiene. Se guarda únicamente en ese
+      aparato y hay que repetirlo en los demás, así que no es la forma
+      recomendada.</li>
 </ul>
+<p>Si el teléfono tiene un repetidor propio guardado, ese manda; si no, usa el
+del servidor.</p>
 <p>Mientras no haya repetidor, el audio y el vídeo van directos de un teléfono a
 otro, sin pasar por ningún servidor.</p>
 
