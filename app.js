@@ -1075,6 +1075,140 @@ function showSelectorRepique() {
   });
 }
 
+// ─────────────────────────────────────────────────────────────
+// Multi-lenguaje global + Modo Zulia Dorado (exclusivo de la bandera del Zulia)
+// ─────────────────────────────────────────────────────────────
+const WHATAKA_LANGS = [
+  { id: 'es', flag: '🇻🇪', name: 'Español (Venezuela / Global)', native: 'Español' },
+  { id: 'en', flag: '🇺🇸', name: 'English (USA / Global)', native: 'English' },
+  { id: 'pt', flag: '🇧🇷', name: 'Português (Brasil / Portugal)', native: 'Português' },
+  { id: 'fr', flag: '🇫🇷', name: 'Français (France / Canada)', native: 'Français' },
+  { id: 'it', flag: '🇮🇹', name: 'Italiano (Italia)', native: 'Italiano' },
+  { id: 'de', flag: '🇩🇪', name: 'Deutsch (Deutschland)', native: 'Deutsch' },
+  { id: 'ar', flag: '🇸🇦', name: 'العربية (Árabe)', native: 'العربية' },
+  { id: 'zh', flag: '🇨🇳', name: '中文 (Chino)', native: '中文' },
+  { id: 'ja', flag: '🇯🇵', name: '日本語 (Japonés)', native: '日本語' },
+  // Siempre al final: Bandera del Estado Zulia — única llave que activa el tono dorado
+  { id: 'zulia', flag: '🟦⬛', name: 'República Independiente del Zulia', native: 'Maracucho (Modo Dorado)' },
+];
+
+function getWhatakaLang() {
+  try {
+    return localStorage.getItem('whataka.lang') || 'es';
+  } catch {
+    return 'es';
+  }
+}
+
+function applyWhatakaLangTheme(langId) {
+  const id = langId || getWhatakaLang();
+  const isZulia = id === 'zulia';
+  if (isZulia) {
+    document.documentElement.setAttribute('data-theme', 'zulia-gold');
+  } else {
+    document.documentElement.removeAttribute('data-theme');
+  }
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) metaTheme.setAttribute('content', isZulia ? '#181308' : '#15121B');
+  const lbl = $('#idioma-region-estado');
+  const found = WHATAKA_LANGS.find((l) => l.id === id) || WHATAKA_LANGS[0];
+  if (lbl) lbl.textContent = isZulia ? 'República Independiente del Zulia · Modo Dorado' : `${found.native} · Multi-lenguaje global`;
+}
+
+function showIdiomaRegionModal() {
+  const actual = getWhatakaLang();
+  const zuliaSvg = '<svg width="24" height="16" viewBox="0 0 24 16" style="border-radius:3px;flex-shrink:0;"><rect width="24" height="8" fill="#0038A8"/><rect y="8" width="24" height="8" fill="#111111"/><circle cx="12" cy="8" r="3.8" fill="#FFD54F"/></svg>';
+  const items = WHATAKA_LANGS.map((l) => {
+    const activo = l.id === actual;
+    const icono = l.id === 'zulia' ? zuliaSvg : `<span style="font-size:20px;line-height:1;">${l.flag}</span>`;
+    return `
+      <div class="lang-opt" data-lang="${l.id}" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:var(--bg-card);border:1px solid ${activo ? 'var(--accent-gold)' : 'rgba(255,255,255,0.08)'};cursor:pointer;">
+        <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+          ${icono}
+          <div style="min-width:0;">
+            <strong style="font-size:13.5px;color:var(--text-strong);display:block;">${escapeHtml(l.name)}</strong>
+            <span style="font-size:11.5px;color:var(--text-muted);">${escapeHtml(l.native)}</span>
+          </div>
+        </div>
+        <span style="font-size:12px;font-weight:700;color:${activo ? 'var(--accent-gold)' : 'var(--text-dim)'};">${activo ? 'Activo' : 'Elegir'}</span>
+      </div>
+    `;
+  }).join('');
+
+  openModal('🌍 Idioma y Región', `
+    <div style="display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow-y:auto;">
+      <p style="font-size:12px;color:var(--text-muted);margin-bottom:2px;">
+        Elige tu idioma para cualquier país. Al activar la bandera de la <strong>República Independiente del Zulia</strong> al final, la app cambia a tono dorado solo para ti.
+      </p>
+      ${items}
+    </div>
+  `);
+
+  document.querySelectorAll('.lang-opt').forEach((el) => {
+    el.addEventListener('click', () => {
+      const id = el.dataset.lang;
+      try { localStorage.setItem('whataka.lang', id); } catch {}
+      applyWhatakaLangTheme(id);
+      toast(id === 'zulia' ? '¡Aquí solo se habla MARACUCHO! Modo Dorado activado' : 'Idioma actualizado');
+      showIdiomaRegionModal();
+    });
+  });
+}
+
+function showDiagnosticoRepiqueModal() {
+  const notifPerm = 'Notification' in window ? Notification.permission : 'unsupported';
+  const notifOk = notifPerm === 'granted';
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  const hasSw = 'serviceWorker' in navigator;
+  let batOk = false;
+  try { batOk = localStorage.getItem('whataka.batteryUnrestricted') === '1'; } catch {}
+
+  const row = (ok, title, desc, actionHtml = '') => `
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:var(--bg-card);border:1px solid rgba(255,255,255,0.08);">
+      <div style="min-width:0;flex:1;">
+        <strong style="font-size:13px;color:${ok ? 'var(--online)' : 'var(--accent-gold)'};">${ok ? '✓ ' : '• '}${escapeHtml(title)}</strong>
+        <p style="font-size:11.5px;color:var(--text-muted);margin:2px 0 0;">${escapeHtml(desc)}</p>
+      </div>
+      ${actionHtml}
+    </div>
+  `;
+
+  openModal('📞 Diagnóstico de Repique (App Cerrada)', `
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <p style="font-size:12px;color:var(--text-muted);">
+        Para que tu teléfono suene cada 4 segundos durante 1 minuto aunque Whataka esté cerrada:
+      </p>
+      ${row(notifOk, '1. Avisos de llamada (Push)', notifOk ? 'Permiso concedido.' : 'Falta activar notificaciones push.', notifOk ? '' : '<button type="button" id="diag-btn-notif" style="border:0;border-radius:999px;padding:6px 12px;font-size:11.5px;font-weight:700;background:var(--accent-gold);color:#181308;cursor:pointer;">Activar</button>')}
+      ${row(isStandalone, '2. Instalada en pantalla de inicio', isStandalone ? 'Abierta como app instalada (PWA).' : 'En iPhone es obligatorio añadirla a pantalla de inicio.')}
+      ${row(hasSw, '3. Despertar en segundo plano', hasSw ? 'Service Worker listo para repique push.' : 'Navegador sin soporte de Service Worker.')}
+      ${row(batOk, '4. Batería sin restricciones (Android)', batOk ? 'Marcado como sin restricciones.' : 'Ajustes → Apps → Whataka → Batería → Sin restricciones.', batOk ? '' : '<button type="button" id="diag-btn-bat" style="border:0;border-radius:999px;padding:6px 12px;font-size:11.5px;font-weight:700;background:var(--bg-panel);color:var(--text-main);border:1px solid var(--border-color);cursor:pointer;">Listo</button>')}
+      <button type="button" id="diag-btn-test" style="margin-top:4px;border:0;border-radius:999px;padding:10px 14px;font-size:13px;font-weight:700;background:var(--accent-gold);color:#181308;cursor:pointer;">
+        🔔 Probar repique y vibración ahora
+      </button>
+    </div>
+  `);
+
+  const bNotif = $('#diag-btn-notif');
+  if (bNotif) bNotif.addEventListener('click', async () => {
+    await requestNotificationPermission();
+    showDiagnosticoRepiqueModal();
+  });
+  const bBat = $('#diag-btn-bat');
+  if (bBat) bBat.addEventListener('click', () => {
+    try { localStorage.setItem('whataka.batteryUnrestricted', '1'); } catch {}
+    showDiagnosticoRepiqueModal();
+  });
+  const bTest = $('#diag-btn-test');
+  if (bTest) bTest.addEventListener('click', () => {
+    desbloquearAudio();
+    const id = getTipoRepique();
+    try { playRepiqueOnce(id); } catch {}
+    const info = REPIQUE_CATALOGO[id] || REPIQUE_CATALOGO.clasico;
+    if (typeof navigator.vibrate === 'function') navigator.vibrate(info.vibrate);
+    toast('Probando repique y vibración…');
+  });
+}
+
 function avisarLlamadaEntrante(from, video) {
   tituloAntesDeLlamar = tituloAntesDeLlamar || document.title;
   document.title = video ? '📹 Videollamada entrante' : '📞 Llamada entrante';
@@ -2698,11 +2832,12 @@ const EMOJIS = [
 ];
 
 const ATTACH_ACTIONS = [
-  { id: 'gallery', label: 'Galería', icon: 'fa-image', color: '#8e44ad' },
+  { id: 'gallery', label: 'Fotos', icon: 'fa-image', color: '#8e44ad' },
   { id: 'camera', label: 'Cámara', icon: 'fa-camera', color: '#e91e63' },
   { id: 'location', label: 'Ubicación', icon: 'fa-location-dot', color: '#1e88e5' },
-  { id: 'contact', label: 'Contacto', icon: 'fa-address-card', color: '#43a047' },
   { id: 'document', label: 'Documento', icon: 'fa-file-lines', color: '#6d4c41' },
+  { id: 'contact', label: 'Contacto', icon: 'fa-address-card', color: '#43a047' },
+  { id: 'audio', label: 'Audio', icon: 'fa-headphones', color: '#ff7043' },
   { id: 'poll', label: 'Encuesta', icon: 'fa-square-poll-vertical', color: '#f0932b' },
   { id: 'event', label: 'Evento', icon: 'fa-calendar-days', color: '#00acc1' },
 ];
@@ -2810,6 +2945,7 @@ function handleAttach(act) {
     case 'location': return shareLocation();
     case 'contact': return shareContact();
     case 'document': return pickFile('*/*', 'document');
+    case 'audio': return pickFile('audio/*', 'document');
     case 'poll': return askPoll();
     case 'event': return askEvent();
     default: break;
@@ -3412,6 +3548,7 @@ const call = {
   sombreroElegido: 'ninguno',
   caretaElegida: 'ninguna',
   ambienteElegido: 'ninguno',
+  groupPeers: new Map(),
 };
 // Aviso tocado en la notificación del sistema antes de que llegue la oferta.
 let avisoPendiente = null;
@@ -4210,6 +4347,14 @@ function terminaLlamada(motivo, aviso) {
   call.ambienteElegido = 'ninguno';
   const panelEfectos = document.getElementById('call-efectos');
   if (panelEfectos) panelEfectos.hidden = true;
+  if (call.groupPeers && call.groupPeers.size) {
+    call.groupPeers.forEach((gp) => {
+      try { if (gp.pc) gp.pc.close(); } catch {}
+    });
+    call.groupPeers.clear();
+  }
+  const pg = document.getElementById('call-participants-grid');
+  if (pg) { pg.innerHTML = ''; pg.hidden = true; }
   const rv = callEl('call-remote-video'); if (rv) rv.srcObject = null;
   const lv = callEl('call-local-video'); if (lv) lv.srcObject = null;
   const inc = callEl('call-incoming'); if (inc) inc.hidden = true;
@@ -4234,6 +4379,121 @@ function alternarCamara() {
   sincronizaBotonesLlamada();
 }
 
+async function voltearCamara() {
+  if (!call.localStream || !call.video) { toast('Activa el vídeo para voltear la cámara'); return; }
+  call.facingMode = call.facingMode === 'environment' ? 'user' : 'environment';
+  try {
+    const nuevo = await navigator.mediaDevices.getUserMedia({ video: { facingMode: call.facingMode }, audio: false });
+    const nuevaPista = nuevo.getVideoTracks()[0];
+    if (!nuevaPista) return;
+    const vieja = call.localStream.getVideoTracks()[0];
+    if (vieja) { call.localStream.removeTrack(vieja); vieja.stop(); }
+    call.localStream.addTrack(nuevaPista);
+    const localVid = document.getElementById('call-local-video');
+    if (localVid) localVid.srcObject = call.localStream;
+    if (call.pc) {
+      const sender = call.pc.getSenders().find((s) => s.track && s.track.kind === 'video');
+      if (sender) await sender.replaceTrack(nuevaPista);
+    }
+    toast(call.facingMode === 'environment' ? 'Cámara trasera' : 'Cámara frontal');
+  } catch {
+    toast('No se pudo cambiar de cámara');
+  }
+}
+
+function alternarAltavoz() {
+  const remoteVid = document.getElementById('call-remote-video');
+  const btn = document.getElementById('call-toggle-speaker');
+  if (!remoteVid) return;
+  remoteVid.muted = !remoteVid.muted;
+  if (btn) btn.classList.toggle('off', remoteVid.muted);
+  toast(remoteVid.muted ? 'Altavoz silenciado' : 'Altavoz activo');
+}
+
+function abrirChatEnLlamada() {
+  if (call.peerId && state.activePeer !== call.peerId) {
+    state.activePeer = call.peerId;
+  }
+  openAttachMenu();
+}
+
+function renderGroupCallGrid() {
+  const grid = document.getElementById('call-participants-grid');
+  if (!grid) return;
+  if (!call.groupPeers || call.groupPeers.size === 0) {
+    grid.hidden = true;
+    grid.innerHTML = '';
+    return;
+  }
+  grid.hidden = false;
+  const tiles = [];
+  const mainPeer = (call.maquina && call.maquina.peer) || call.peerId;
+  const mainName = (mainPeer && state.peers[mainPeer] && state.peers[mainPeer].name) || 'Contacto';
+  tiles.push(`<div class="call-participant-tile"><span class="call-participant-name">${escapeHtml(mainName)} (Principal)</span></div>`);
+  call.groupPeers.forEach((gp, pid) => {
+    const pName = (state.peers[pid] && state.peers[pid].name) || pid.slice(0, 10);
+    tiles.push(`<div class="call-participant-tile" data-group-peer="${escapeHtml(pid)}"><video autoplay playsinline></video><span class="call-participant-name">${escapeHtml(pName)} · ${escapeHtml(gp.estado || 'Conectando…')}</span></div>`);
+  });
+  tiles.push(`<div class="call-participant-tile"><span class="call-participant-name">Tú</span></div>`);
+  grid.innerHTML = tiles.join('');
+  call.groupPeers.forEach((gp, pid) => {
+    const vid = grid.querySelector(`[data-group-peer="${pid}"] video`);
+    if (vid && gp.stream) vid.srcObject = gp.stream;
+  });
+}
+
+async function agregarParticipanteLlamada(peerId) {
+  if (!peerId || (call.maquina && call.maquina.peer === peerId) || call.groupPeers.has(peerId)) {
+    toast('Esa persona ya está en la llamada');
+    return;
+  }
+  const gp = { pc: null, stream: null, estado: 'Invitando…' };
+  call.groupPeers.set(peerId, gp);
+  renderGroupCallGrid();
+  try {
+    const cfg = await obtenerIceServers();
+    const pc = new RTCPeerConnection(cfg);
+    gp.pc = pc;
+    if (call.localStream) {
+      call.localStream.getTracks().forEach((t) => pc.addTrack(t, call.localStream));
+    }
+    pc.ontrack = (ev) => {
+      gp.stream = ev.streams[0];
+      gp.estado = 'En línea';
+      renderGroupCallGrid();
+    };
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    const cid = (call.maquina && call.maquina.callId) || `grp-${Date.now()}`;
+    sendRaw({ t: 'call', to: peerId, callId: cid, kind: 'offer', video: !!call.video, group: true, payload: { sdp: offer.sdp } });
+    toast('Invitación enviada a la llamada múltiple');
+  } catch {
+    gp.estado = 'Sin conexión';
+    renderGroupCallGrid();
+  }
+}
+
+function abrirAgregarPersonaLlamada() {
+  const peers = Object.entries(state.peers || {});
+  if (!peers.length) { toast('Añade contactos primero para hacer llamadas múltiples'); return; }
+  const rows = peers.map(([pid, info]) => `
+    <div class="group-call-pick" data-peer="${escapeHtml(pid)}" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:var(--bg-card);border:1px solid rgba(255,255,255,0.08);cursor:pointer;">
+      <div>
+        <strong style="font-size:13.5px;color:var(--text-strong);">${escapeHtml(info.name || pid.slice(0, 12))}</strong>
+        <p style="font-size:11px;color:var(--text-dim);margin:0;">${escapeHtml(pid.slice(0, 18))}…</p>
+      </div>
+      <span style="font-size:12px;font-weight:700;color:var(--accent-gold);">+ Añadir</span>
+    </div>
+  `).join('');
+  openModal('👥 Añadir a llamada múltiple', `<div style="display:flex;flex-direction:column;gap:8px;max-height:55vh;overflow-y:auto;">${rows}</div>`);
+  document.querySelectorAll('.group-call-pick').forEach((el) => {
+    el.addEventListener('click', () => {
+      closeModal();
+      agregarParticipanteLlamada(el.dataset.peer);
+    });
+  });
+}
+
 function conectarBotonesLlamada() {
   const q = (id) => document.getElementById(id);
   if (q('call-hangup')) q('call-hangup').addEventListener('click', colgarLlamada);
@@ -4241,6 +4501,10 @@ function conectarBotonesLlamada() {
   if (q('call-reject')) q('call-reject').addEventListener('click', rechazarLlamada);
   if (q('call-toggle-mute')) q('call-toggle-mute').addEventListener('click', alternarMute);
   if (q('call-toggle-video')) q('call-toggle-video').addEventListener('click', alternarCamara);
+  if (q('call-flip-cam')) q('call-flip-cam').addEventListener('click', voltearCamara);
+  if (q('call-toggle-speaker')) q('call-toggle-speaker').addEventListener('click', alternarAltavoz);
+  if (q('call-add-peer')) q('call-add-peer').addEventListener('click', abrirAgregarPersonaLlamada);
+  if (q('call-open-chat')) q('call-open-chat').addEventListener('click', abrirChatEnLlamada);
   if (q('call-efectos-btn')) q('call-efectos-btn').addEventListener('click', abrePanelEfectos);
   if (q('call-efectos-cerrar')) q('call-efectos-cerrar').addEventListener('click', cierraPanelEfectos);
 }
@@ -4936,6 +5200,11 @@ function bindEvents() {
     if (lblRepique && infoRepique) lblRepique.textContent = `Tono actual: ${infoRepique.nombre}`;
     btnRepique.addEventListener('click', showSelectorRepique);
   }
+  const btnDiagRepique = $('#btn-diagnostico-repique');
+  if (btnDiagRepique) btnDiagRepique.addEventListener('click', showDiagnosticoRepiqueModal);
+  const btnIdiomaRegion = $('#btn-idioma-region');
+  if (btnIdiomaRegion) btnIdiomaRegion.addEventListener('click', showIdiomaRegionModal);
+  applyWhatakaLangTheme();
   const btnChatCamera = $('#btn-chat-camera');
   if (btnChatCamera) btnChatCamera.addEventListener('click', askStatus);
   const btnCopiaCuenta = $('#btn-copia-cuenta');
