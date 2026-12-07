@@ -165,6 +165,7 @@
     <li><a href="#packs">Packs de stickers</a></li>
     <li><a href="#llamadas">Llamadas y videollamadas</a></li>
     <li><a href="#efectos">Efectos de vídeo</a></li>
+    <li><a href="#idioma">Idioma, Modo Zulia y traductor</a></li>
     <li><a href="#mineria">Cómo funciona la minería</a>
       <ol><li><a href="#practicar">Cómo practicar sin dinero</a></li></ol></li>
     <li><a href="#cartera">La cartera: conectar y cambiar</a></li>
@@ -448,8 +449,8 @@ verlos.</p>
 </figure>
 
 <p>Durante la videollamada, el lápiz abre el panel de <strong>efectos</strong>:
-ocho fondos, veinticuatro filtros, catorce efectos animados, quince sombreros y
-diecisiete caretas. El efecto se dibuja en tu teléfono antes de enviarse, así
+ocho fondos, veinticuatro filtros, catorce efectos animados, dieciséis sombreros y
+veintitrés caretas. El efecto se dibuja en tu teléfono antes de enviarse, así
 que el otro lado lo ve dentro de la misma llamada cifrada. Los sombreros y las
 caretas necesitan detectar la cara: la primera vez tardan unos segundos en
 descargar el detector.</p>
@@ -490,18 +491,79 @@ y el permiso de batería de Android. El botón <strong>Probar repique y
 vibración</strong> hace sonar el tono elegido y vibra para que sepas si el
 teléfono está configurado.</p>
 
+<h3>Si la llamada no conecta</h3>
+<p>Una llamada puede sonar y quedarse en «Conectando» sin audio ni vídeo. Casi
+siempre es la red: para hablar directamente, los dos teléfonos tienen que poder
+abrirse un camino, y las redes móviles o los routers estrictos no lo permiten.
+Para saberlo con certeza, abre <strong>Ajustes → DIAGNÓSTICO</strong> y toca
+<strong>Probar</strong> en la fila «Prueba de llamada». La app reúne candidatos
+de tu red de verdad y te dice qué esperar:</p>
+<ul>
+  <li><strong>Hay repetidor (TURN):</strong> la llamada conecta aunque la red sea
+      estricta.</li>
+  <li><strong>Solo conexión directa:</strong> funcionará en muchas redes Wi-Fi,
+      pero puede fallar con datos móviles.</li>
+  <li><strong>Solo misma Wi-Fi:</strong> sin repetidor ni dirección pública, los
+      dos teléfonos tienen que estar en la misma red.</li>
+</ul>
+<p>Hay dos formas de poner un repetidor TURN:</p>
+<ul>
+  <li><strong>En tu teléfono, sin tocar nada más:</strong> abre
+      <strong>Ajustes → REPETIDOR TURN</strong>, pega la dirección, el usuario y
+      la clave de tu proveedor (Cloudflare, Metered, un coturn propio) y toca
+      <strong>Guardar</strong>. El botón <strong>Probar</strong> comprueba al
+      momento si ese repetidor entrega candidatos. Se guarda solo en tu teléfono,
+      así que hay que repetirlo en el de la otra persona.</li>
+  <li><strong>Para todos a la vez:</strong> en el relé, con las variables
+      <code>ICE_TURN_URL</code>, <code>ICE_TURN_USERNAME</code> e
+      <code>ICE_TURN_CREDENTIAL</code>.</li>
+</ul>
+<p>Mientras no haya repetidor, el audio y el vídeo van directos de un teléfono a
+otro, sin pasar por ningún servidor.</p>
+
 <h2 id="efectos"><span class="num">7</span> Efectos de vídeo</h2>
 <p>En una videollamada, toca el lápiz de la barra inferior para abrir el panel de efectos. Lo que eliges se dibuja en un lienzo y se envía al otro lado dentro de la llamada cifrada.</p>
 <ul>
   <li><strong>Fondos:</strong> desenfocado, estudio, oficina, atardecer, playa, bosque y noche.</li>
   <li><strong>Filtros de color:</strong> más de veinte, desde cálido y B/N hasta neón, cyber, dorado, anime o vaporwave.</li>
   <li><strong>Efectos animados:</strong> confeti, corazones, estrellas, nieve, burbujas, destellos, mariposas, lluvia, marcos de neón o corazón, VHS, glitch, arcoíris y humo.</li>
-  <li><strong>Sombreros y caretas:</strong> corona, vaquero, gato, unicornio, gafas, zombi, pirata, tigre y muchos más.</li>
+  <li><strong>Sombreros y caretas:</strong> corona, vaquero, gato, unicornio, bruja, gafas, zombi, pirata, tigre, león, rana, alien, conejo, cerdo, vaca y muchos más.</li>
 </ul>
 <p>Los filtros y los efectos animados funcionan en cualquier móvil. Los fondos con recorte y las caretas necesitan descargar un modelo la primera vez; por eso pueden tardar unos segundos.</p>
 <div class="aviso ojo"><b>Si no ves el efecto</b>Comprueba que la videollamada está activa y que no has apagado la cámara. Si el panel no carga, recarga la app: los efectos viven en <code>lib/efectos.js</code> y se cachean con la versión.</div>
 
-<h2 id="mineria"><span class="num">8</span> Cómo funciona la minería</h2>
+<h2 id="idioma"><span class="num">8</span> Idioma, Modo Zulia y traductor</h2>
+<p>En <strong>Ajustes → IDIOMA Y REGIÓN</strong> eliges el idioma de la app entre
+diez opciones: español, inglés, portugués, francés, italiano, alemán, árabe,
+chino, japonés y maracucho. El idioma se guarda en tu teléfono, así que sigue
+puesto cuando vuelves a abrir Whataka.</p>
+
+<h3>El Modo Zulia Dorado</h3>
+<p>La última opción de la lista, con la bandera azul y negra del Zulia, no es un
+idioma más: activa el <strong>Modo Dorado</strong>. Solo en tu teléfono, la app
+pasa a tonos dorados y aparece el cartel <em>Aquí solo se habla
+MARACUCHO</em>. No cambia nada para los demás ni afecta a tus chats, llamadas o
+WTK: es un tema visual para quien lo elige.</p>
+
+<h3>Traductor maracucho</h3>
+<p>En <strong>Ajustes → TRADUCTOR MARACUCHO</strong> hay un diccionario de más de
+cuarenta palabras y frases zulianas. Escribes un texto, eliges <strong>A
+maracucho</strong> o <strong>A español</strong> y la app cambia solo lo que
+reconoce; el resto del texto queda igual. Abajo te dice cuántas palabras ha
+cambiado, y el botón <strong>Copiar el resultado</strong> lo deja en el
+portapapeles para pegarlo en el chat.</p>
+<ul>
+  <li><strong>Algunos ejemplos:</strong> amigo → pana, trabajo → camello,
+      dinero → real, un poco → un chin, mucho gusto → a la orden.</li>
+  <li><strong>Qué esperar:</strong> es un diccionario, no un traductor de verdad.
+      Entiende las palabras con o sin tilde y respeta las mayúsculas, pero no
+      inventa gramática: si una palabra no está en la lista, se queda como está.</li>
+</ul>
+<div class="aviso ojo"><b>Si el traductor no abre</b>Recarga la app: el
+diccionario vive en <code>lib/maracucho.js</code> y se guarda con la versión de
+la caché, igual que los efectos.</div>
+
+<h2 id="mineria"><span class="num">9</span> Cómo funciona la minería</h2>
 <p>Whataka no pide que dejes el teléfono encendido calculando números. Lo que hace
 es <strong>medir lo que la app aporta a la red</strong> y pagarlo en WTK. El relé
 es el que mide, no tu teléfono, así que no se puede inflar desde la app.</p>
@@ -648,7 +710,7 @@ secreta para «activarte la wallet», es un robo. Y la frase secreta no se compa
 con nadie, ni con quien dice ser del equipo de Whataka.
 </div>
 
-<h2 id="cartera"><span class="num">9</span> La cartera: conectar y cambiar</h2>
+<h2 id="cartera"><span class="num">10</span> La cartera: conectar y cambiar</h2>
 <p>La cartera es tuya y solo tuya: Whataka no crea cuentas ni guarda claves. Lo
 que hace es pedirle permiso a <strong>MetaMask</strong> (u otra cartera del
 navegador) para hablar con el contrato.</p>
@@ -679,7 +741,7 @@ tu propio token en Polygon, con suministro inicial, halving y tope anual. Es una
 herramienta para quien quiera montar su moneda de minería; no hace falta para usar
 Whataka y cuesta gas real. Si solo quieres usar la app, ignórala.</p>
 
-<h2 id="donaciones"><span class="num">10</span> Donaciones</h2>
+<h2 id="donaciones"><span class="num">11</span> Donaciones</h2>
 <p>Whataka es gratis y sigue funcionando dones o no dones. La sala de donaciones
 existe para pagar dos cosas concretas y visibles:</p>
 <table>
@@ -735,7 +797,7 @@ algún día recibes WTK, apunta la fecha y el valor en euros de ese día: puede
 contar como ingreso.
 </div>
 
-<h2 id="cambio"><span class="num">11</span> Cambiar WTK por dinero (o por otra moneda)</h2>
+<h2 id="cambio"><span class="num">12</span> Cambiar WTK por dinero (o por otra moneda)</h2>
 <p>La app <strong>no cambia dinero</strong>. Lo que hace es abrirte la puerta: te
 lleva a un intercambiador descentralizado (DEX) donde el cambio lo haces tú, con
 tu cartera, y la app no toca tus fondos ni cobra comisión.</p>
@@ -851,7 +913,7 @@ de la que lleva la clave del dueño del token: esa conviene tenerla apartada y c
 la frase secreta en papel.
 </div>
 
-<h2 id="niveles"><span class="num">12</span> Niveles y referidos</h2>
+<h2 id="niveles"><span class="num">13</span> Niveles y referidos</h2>
 <p>Tu nivel sube con los puntos que dan el uso de la app y las aportaciones. No
 cambia lo que puedes hacer, es una forma de ver tu recorrido.</p>
 <table>
@@ -867,7 +929,7 @@ cambia lo que puedes hacer, es una forma de ver tu recorrido.</p>
 código dentro, así que quien entre por él queda apadrinado por ti
 automáticamente. No hay que escribir nada a mano.</p>
 
-<h2 id="seguridad"><span class="num">13</span> Seguridad y privacidad</h2>
+<h2 id="seguridad"><span class="num">14</span> Seguridad y privacidad</h2>
 <h3>Qué guarda tu teléfono</h3>
 <p>Tu cuenta (código y claves), tus contactos, tus mensajes y tus ajustes. Todo
 dentro del almacén del navegador, en tu dispositivo. Los mensajes no se suben a
@@ -896,7 +958,7 @@ Whataka te avisa en el chat y te pide que vuelvas a comprobar el número.</p>
       código es público, pero con él pueden suplantarte ante tus contactos.</li>
 </ol>
 
-<h2 id="problemas"><span class="num">14</span> Problemas frecuentes</h2>
+<h2 id="problemas"><span class="num">15</span> Problemas frecuentes</h2>
 <table>
   <tr><th>Qué te pasa</th><th>Qué hacer</th></tr>
   <tr><td>Dice «Sin conexión con el relé»</td><td>Comprueba que tienes internet y
@@ -925,7 +987,7 @@ Whataka te avisa en el chat y te pide que vuelvas a comprobar el número.</p>
       versión: está en pruebas.</td></tr>
 </table>
 
-<h2 id="reles"><span class="num">15</span> Relés propios y respaldo</h2>
+<h2 id="reles"><span class="num">16</span> Relés propios y respaldo</h2>
 <p>El relé transporta tus sobres cifrados. En <strong>Ajustes → DATOS Y RED</strong> puedes poner varias direcciones, una por línea. La app usa la primera y, si no responde, prueba la siguiente.</p>
 <ol class="pasos">
   <li>Escribe la dirección principal, por ejemplo <code>https://relay.midominio.com</code>.</li>
@@ -941,7 +1003,7 @@ Whataka te avisa en el chat y te pide que vuelvas a comprobar el número.</p>
 <h3>Métricas y validación</h3>
 <p>El relé publica <code>/health</code>, <code>/api/status</code> y <code>/metrics</code> en formato Prometheus. Además comprueba que el Peer ID salga de la clave de identidad del saludo: nadie puede presentarse con el código de otra persona.</p>
 
-<h2 id="glosario"><span class="num">16</span> Glosario</h2>
+<h2 id="glosario"><span class="num">17</span> Glosario</h2>
 <table>
   <tr><th>Palabra</th><th>Qué es</th></tr>
   <tr><td><strong>Peer ID</strong></td><td>Tu código público, el que empieza por
@@ -963,7 +1025,7 @@ Whataka te avisa en el chat y te pide que vuelvas a comprobar el número.</p>
       tú cambias un token por otro.</td></tr>
 </table>
 
-<h2 id="futuro"><span class="num">17</span> Lo que viene: minería y cambio de verdad</h2>
+<h2 id="futuro"><span class="num">18</span> Lo que viene: minería y cambio de verdad</h2>
 
 <p><strong>Sí, las dos cosas van a funcionar como están escritas.</strong> No son
 promesas de folleto: la maquinaria ya está construida y lo que falta son pasos

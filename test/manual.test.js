@@ -10,12 +10,12 @@ const indice = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8')
 const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
 const server = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
 
-test('el manual está en español y tiene las diecisiete secciones', () => {
+test('el manual está en español y tiene las dieciocho secciones', () => {
   assert.match(manual, /<html lang="es">/);
   const secciones = [
     'que-es', 'cuenta', 'primeros', 'contactos', 'packs', 'llamadas', 'efectos',
-    'mineria', 'cartera', 'donaciones', 'cambio', 'niveles', 'seguridad', 'problemas',
-    'reles', 'glosario', 'futuro',
+    'idioma', 'mineria', 'cartera', 'donaciones', 'cambio', 'niveles', 'seguridad',
+    'problemas', 'reles', 'glosario', 'futuro',
   ];
   for (const id of secciones) {
     assert.match(manual, new RegExp(`id="${id}"`), `falta la sección ${id}`);

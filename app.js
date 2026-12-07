@@ -1155,6 +1155,71 @@ function showIdiomaRegionModal() {
   });
 }
 
+function showTraductorMaracucho() {
+  const modulo = typeof window !== 'undefined' ? window.WhaTakaMaracucho : null;
+  if (!modulo) {
+    toast('El traductor no ha cargado todavía');
+    return;
+  }
+  const ejemplos = ['Hola amigo, ¿cómo estás?', 'Necesito un poco de dinero para el trabajo', 'Mucho gusto, pana'];
+
+  openModal('🗣️ Traductor maracucho', `
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <p style="font-size:12px;color:var(--text-muted);margin:0;">
+        Diccionario zuliano de ${modulo.palabras()} palabras y frases: cambia lo que reconoce y deja el resto tal cual.
+      </p>
+      <textarea id="trad-texto" rows="3" maxlength="280" placeholder="Escribe aquí…"
+        style="width:100%;padding:10px 12px;border-radius:12px;background:var(--bg-card);color:var(--text-strong);border:1px solid rgba(255,255,255,.12);font-family:inherit;font-size:14px;resize:vertical;box-sizing:border-box;"></textarea>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="primary-btn" id="trad-a-maracucho" style="flex:1;">A maracucho</button>
+        <button type="button" class="primary-btn" id="trad-a-espanol" style="flex:1;">A español</button>
+      </div>
+      <div id="trad-salida" aria-live="polite"
+        style="padding:12px;border-radius:12px;background:var(--bg-card);border:1px solid rgba(255,255,255,.08);min-height:44px;font-size:15px;color:var(--text-strong);word-break:break-word;"></div>
+      <p id="trad-cuenta" style="font-size:11.5px;color:var(--text-muted);margin:0;">Escribe algo y elige el sentido.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        ${ejemplos.map((ejemplo) => `<button type="button" class="trad-ejemplo" data-ejemplo="${escapeHtml(ejemplo)}" style="padding:6px 10px;border-radius:999px;background:var(--bg-card);border:1px solid rgba(255,255,255,.1);color:var(--text-muted);font-size:11.5px;cursor:pointer;">${escapeHtml(ejemplo)}</button>`).join('')}
+      </div>
+      <button type="button" class="primary-btn" id="trad-copiar" style="width:100%;">Copiar el resultado</button>
+    </div>
+  `);
+
+  const campo = $('#trad-texto');
+  const salida = $('#trad-salida');
+  const cuenta = $('#trad-cuenta');
+
+  const traduce = (sentido) => {
+    const { texto, cambios } = modulo.traducir(campo.value, sentido);
+    salida.textContent = texto || '—';
+    if (!campo.value.trim()) cuenta.textContent = 'Escribe algo y elige el sentido.';
+    else if (!cambios) cuenta.textContent = 'No reconoce ninguna palabra de este texto.';
+    else cuenta.textContent = `${cambios} ${cambios === 1 ? 'palabra cambiada' : 'palabras cambiadas'}.`;
+  };
+
+  $('#trad-a-maracucho').addEventListener('click', () => traduce(modulo.SENTIDOS.AMARACUCHO));
+  $('#trad-a-espanol').addEventListener('click', () => traduce(modulo.SENTIDOS.AESPANOL));
+  document.querySelectorAll('.trad-ejemplo').forEach((boton) => {
+    boton.addEventListener('click', () => {
+      campo.value = boton.dataset.ejemplo;
+      traduce(modulo.SENTIDOS.AMARACUCHO);
+    });
+  });
+  $('#trad-copiar').addEventListener('click', async () => {
+    const texto = salida.textContent === '—' ? '' : salida.textContent;
+    if (!texto) {
+      toast('Todavía no hay nada que copiar');
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(texto);
+      toast('Copiado');
+    } catch {
+      toast('No se pudo copiar');
+    }
+  });
+  if (campo) setTimeout(() => { try { campo.focus(); } catch {} }, 120);
+}
+
 function showDiagnosticoRepiqueModal() {
   const notifPerm = 'Notification' in window ? Notification.permission : 'unsupported';
   const notifOk = notifPerm === 'granted';
@@ -3578,6 +3643,116 @@ async function cargarIceServers() {
         || (Array.isArray(s.urls) && s.urls.some((u) => String(u).includes('turn:'))));
     }
   } catch {}
+  aplicaTurnPropio();
+}
+
+// El TURN que el usuario haya guardado en Ajustes manda sobre lo que publique el
+// relé: así una llamada puede conectar sin tocar el servidor.
+function aplicaTurnPropio() {
+  const modulo = typeof window !== 'undefined' ? window.WhaTakaTurn : null;
+  if (!modulo) return false;
+  const guardado = modulo.lee(window.localStorage);
+  const analisis = guardado ? modulo.analiza(guardado) : { ok: false };
+  if (!analisis.ok) return false;
+  RTC_CONFIG.iceServers = modulo.añade(RTC_CONFIG.iceServers, analisis.servidor);
+  call.hayTurn = true;
+  return true;
+}
+
+function showTurnPropio() {
+  const modulo = typeof window !== 'undefined' ? window.WhaTakaTurn : null;
+  if (!modulo) {
+    toast('El módulo TURN no ha cargado todavía');
+    return;
+  }
+  const guardado = modulo.lee(window.localStorage) || {};
+  const analisis = modulo.analiza(guardado);
+  const campo = (id, etiqueta, valor, tipo, ejemplo) => `
+    <label style="display:block;font-size:12px;color:var(--text-muted);margin-bottom:4px;">${etiqueta}</label>
+    <input id="${id}" type="${tipo}" value="${escapeHtml(valor)}" placeholder="${escapeHtml(ejemplo)}" autocomplete="off"
+      style="width:100%;padding:10px 12px;border-radius:12px;background:var(--bg-card);color:var(--text-strong);border:1px solid rgba(255,255,255,.12);font-family:inherit;font-size:14px;box-sizing:border-box;margin-bottom:10px;">`;
+
+  openModal('🔁 Repetidor TURN', `
+    <div>
+      <p style="font-size:12.5px;color:var(--text-muted);margin:0 0 10px;">
+        Si tus llamadas se quedan en «Conectando», tu red no deja el enlace directo. Pega aquí las credenciales de un repetidor TURN (Cloudflare, Metered, coturn propio) y se usarán antes de llamar.
+      </p>
+      ${campo('turn-url', 'Dirección', guardado.url || '', 'text', 'turn:tu-servidor.com:3478')}
+      ${campo('turn-usuario', 'Usuario', guardado.usuario || '', 'text', 'usuario')}
+      ${campo('turn-credencial', 'Clave', guardado.credencial || '', 'password', 'clave')}
+      <div id="turn-estado" style="font-size:12px;color:${analisis.ok ? 'var(--online)' : 'var(--text-muted)'};margin-bottom:10px;">
+        ${analisis.ok ? 'Guardado y en uso.' : 'Sin repetidor propio: las llamadas usan solo el relé.'}
+      </div>
+      <div class="modal-btn-row">
+        <button class="ghost-btn" id="turn-borrar">Borrar</button>
+        <button class="primary-btn" id="turn-probar">Probar</button>
+        <button class="primary-btn" id="turn-guardar">Guardar</button>
+      </div>
+    </div>
+  `);
+
+  const leeCampos = () => ({
+    url: $('#turn-url').value,
+    usuario: $('#turn-usuario').value,
+    credencial: $('#turn-credencial').value,
+  });
+
+  $('#turn-guardar').addEventListener('click', () => {
+    const datos = leeCampos();
+    const revision = modulo.analiza(datos);
+    const estado = $('#turn-estado');
+    if (!revision.ok) {
+      const motivos = {
+        'sin-url': 'Falta la dirección del repetidor.',
+        'url-invalida': 'La dirección debe empezar por turn: o turns:.',
+        'sin-credenciales': 'Faltan el usuario o la clave.',
+      };
+      estado.style.color = 'var(--accent-gold)';
+      estado.textContent = motivos[revision.motivo] || 'Revisa los datos.';
+      return;
+    }
+    modulo.guarda(window.localStorage, datos);
+    aplicaTurnPropio();
+    estado.style.color = 'var(--online)';
+    estado.textContent = 'Guardado. Se usará en la próxima llamada.';
+    toast('Repetidor TURN guardado');
+  });
+
+  $('#turn-borrar').addEventListener('click', () => {
+    modulo.borra(window.localStorage);
+    RTC_CONFIG.iceServers = RTC_CONFIG.iceServers.filter((s) => {
+      const urls = Array.isArray(s.urls) ? s.urls : [s.urls];
+      return !urls.some((u) => String(u).startsWith('turn:') || String(u).startsWith('turns:'));
+    });
+    call.hayTurn = false;
+    ['turn-url', 'turn-usuario', 'turn-credencial'].forEach((id) => { const el = $('#' + id); if (el) el.value = ''; });
+    const estado = $('#turn-estado');
+    estado.style.color = 'var(--text-muted)';
+    estado.textContent = 'Sin repetidor propio: las llamadas usan solo el relé.';
+    toast('Repetidor TURN borrado');
+  });
+
+  $('#turn-probar').addEventListener('click', async () => {
+    const estado = $('#turn-estado');
+    const revision = modulo.analiza(leeCampos());
+    if (!revision.ok) {
+      estado.style.color = 'var(--accent-gold)';
+      estado.textContent = 'Completa los datos antes de probar.';
+      return;
+    }
+    estado.style.color = 'var(--text-muted)';
+    estado.textContent = 'Probando el repetidor…';
+    const anteriores = RTC_CONFIG.iceServers;
+    RTC_CONFIG.iceServers = [revision.servidor];
+    try {
+      const resultado = await pruebaIce(7000);
+      const veredicto = LL.veredictoIce(resultado);
+      estado.style.color = veredicto.estado === 'ok' ? 'var(--online)' : 'var(--accent-gold)';
+      estado.textContent = `${veredicto.texto} Candidatos: ${resultado.tipos.join(', ') || 'ninguno'}.`;
+    } finally {
+      RTC_CONFIG.iceServers = anteriores;
+    }
+  });
 }
 
 function callEl(id) { return document.getElementById(id); }
@@ -4040,6 +4215,48 @@ function enviaSenal(kind, payload) {
     video: call.video,
     payload: payload || null,
   });
+}
+
+// Reúne candidatos ICE de verdad con la red en la que está el teléfono. Es la
+// única forma de saber si una llamada puede conectar: el relé puede responder
+// bien y aun así no haber camino entre dos redes móviles.
+async function pruebaIce(ms = 6000) {
+  if (typeof RTCPeerConnection !== 'function') {
+    return { sinWebrtc: true, tipos: [], tieneTurn: false };
+  }
+  const pc = new RTCPeerConnection(RTC_CONFIG);
+  const tipos = new Set();
+  try {
+    const reunidos = new Promise((resolver) => {
+      const reloj = setTimeout(resolver, ms);
+      pc.onicecandidate = (e) => {
+        if (!e.candidate) {
+          clearTimeout(reloj);
+          resolver();
+          return;
+        }
+        if (e.candidate.type) tipos.add(e.candidate.type);
+      };
+      pc.onicegatheringstatechange = () => {
+        if (pc.iceGatheringState === 'complete') {
+          clearTimeout(reloj);
+          resolver();
+        }
+      };
+    });
+    pc.createDataChannel('prueba');
+    await pc.setLocalDescription(await pc.createOffer());
+    await reunidos;
+  } catch {
+    /* si falla, se informa con lo que haya */
+  } finally {
+    try { pc.close(); } catch {}
+  }
+  const tieneTurn = RTC_CONFIG.iceServers.some((s) => {
+    const urls = Array.isArray(s.urls) ? s.urls : [s.urls];
+    return urls.some((u) => String(u).startsWith('turn'));
+  });
+  return { tipos: [...tipos], tieneTurn };
 }
 
 function creaPeerConnection(peerId) {
@@ -4754,7 +4971,7 @@ async function activarAvisosPush() {
 // Un solo número para todo: el de las URL de index.html, la caché del service
 // worker y esta pantalla. Sirve para saber de un vistazo qué copia se está
 // usando cuando algo no cuadra. Lo comprueba test/version.test.js.
-const WHATAKA_BUILD = '93';
+const WHATAKA_BUILD = '97';
 
 const AVISO_LLAMADAS_CLAVE = 'whataka-aviso-llamadas-oculto';
 const AVISO_LLAMADAS_DIAS = 3;
@@ -4989,13 +5206,38 @@ async function showDiagnostico() {
       <span class="diag-dot ${f.estado}"></span>
       <div><strong>${escapeHtml(f.nombre)}</strong><p>${escapeHtml(f.detalle)}</p></div>
     </div>`).join('');
+  const filaPrueba = `
+    <div class="diag-row">
+      <span class="diag-dot" id="diag-ice-dot"></span>
+      <div style="flex:1;">
+        <strong>Prueba de llamada</strong>
+        <p id="diag-ice-texto">Comprueba si tu red deja conectar una llamada ahora mismo.</p>
+      </div>
+      <button class="ghost-btn" id="diag-ice-probar" style="flex-shrink:0;">Probar</button>
+    </div>`;
   const informe = `Whataka ${WHATAKA_BUILD}\n${filas.map((f) => `${f.estado.toUpperCase()} · ${f.nombre}: ${f.detalle}`).join('\n')}`;
   $('#modal-body').innerHTML = `
     ${html}
+    ${filaPrueba}
     <div class="modal-btn-row">
       <button class="ghost-btn" id="diag-copy">Copiar informe</button>
       <button class="primary-btn" id="diag-close">Cerrar</button>
     </div>`;
+  $('#diag-ice-probar').addEventListener('click', async () => {
+    const boton = $('#diag-ice-probar');
+    const texto = $('#diag-ice-texto');
+    const punto = $('#diag-ice-dot');
+    boton.disabled = true;
+    boton.textContent = 'Probando…';
+    texto.textContent = 'Reuniendo candidatos de tu red (tarda unos segundos)…';
+    const resultado = await pruebaIce();
+    const { estado, texto: explicacion } = LL.veredictoIce(resultado);
+    punto.className = `diag-dot ${estado}`;
+    const detalle = resultado.sinWebrtc ? '' : ` Candidatos: ${resultado.tipos.join(', ') || 'ninguno'}.`;
+    texto.textContent = explicacion + detalle;
+    boton.disabled = false;
+    boton.textContent = 'Repetir';
+  });
   $('#diag-close').addEventListener('click', closeModal);
   $('#diag-copy').addEventListener('click', async () => {
     try {
@@ -5209,6 +5451,11 @@ function bindEvents() {
   if (btnDiagRepique) btnDiagRepique.addEventListener('click', showDiagnosticoRepiqueModal);
   const btnIdiomaRegion = $('#btn-idioma-region');
   if (btnIdiomaRegion) btnIdiomaRegion.addEventListener('click', showIdiomaRegionModal);
+  const btnTraductor = $('#btn-traductor-maracucho');
+  if (btnTraductor) btnTraductor.addEventListener('click', showTraductorMaracucho);
+  const btnTurn = $('#btn-turn-propio');
+  if (btnTurn) btnTurn.addEventListener('click', showTurnPropio);
+  aplicaTurnPropio();
   applyWhatakaLangTheme();
   const btnChatCamera = $('#btn-chat-camera');
   if (btnChatCamera) btnChatCamera.addEventListener('click', askStatus);
