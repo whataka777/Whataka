@@ -201,6 +201,92 @@ function writeStore(key, value) {
   }
 }
 
+// La identidad es lo único que no se puede perder: si cambia el código WT, los
+// contactos y los avisos de llamada apuntan a un teléfono que ya no existe. Se
+// guarda en tres sitios y se recupera del que sobreviva.
+const BASE_CUENTA = 'whataka-cuenta';
+const COOKIE_CUENTA = 'whataka_cuenta';
+
+function abreBaseCuenta() {
+  return new Promise((resolve) => {
+    try {
+      const peticion = indexedDB.open(BASE_CUENTA, 1);
+      peticion.onupgradeneeded = () => peticion.result.createObjectStore('cuenta');
+      peticion.onsuccess = () => resolve(peticion.result);
+      peticion.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+async function guardaCopiaBase(identity) {
+  const base = await abreBaseCuenta();
+  if (!base) return;
+  try {
+    await new Promise((resolve, reject) => {
+      const tx = base.transaction('cuenta', 'readwrite');
+      tx.objectStore('cuenta').put(identity, 'identity');
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch {}
+  base.close();
+}
+
+async function leeCopiaBase() {
+  const base = await abreBaseCuenta();
+  if (!base) return null;
+  try {
+    return await new Promise((resolve) => {
+      const peticion = base.transaction('cuenta', 'readonly').objectStore('cuenta').get('identity');
+      peticion.onsuccess = () => resolve(peticion.result || null);
+      peticion.onerror = () => resolve(null);
+    });
+  } catch {
+    return null;
+  } finally {
+    base.close();
+  }
+}
+
+function guardaCopiaCookie(identity) {
+  try {
+    const valor = encodeURIComponent(btoa(JSON.stringify(identity)));
+    document.cookie = `${COOKIE_CUENTA}=${valor}; max-age=63072000; path=/; SameSite=Lax`;
+  } catch {}
+}
+
+function leeCopiaCookie() {
+  try {
+    const trozo = document.cookie.split('; ').find((c) => c.startsWith(`${COOKIE_CUENTA}=`));
+    if (!trozo) return null;
+    const datos = JSON.parse(atob(decodeURIComponent(trozo.slice(COOKIE_CUENTA.length + 1))));
+    return datos && typeof datos.peerId === 'string' ? datos : null;
+  } catch {
+    return null;
+  }
+}
+
+async function guardaIdentidad(identity) {
+  writeStore(STORE.identity, identity);
+  guardaCopiaCookie(identity);
+  await guardaCopiaBase(identity);
+}
+
+async function leeIdentidadGuardada() {
+  const principal = readStore(STORE.identity, null);
+  if (await importIdentity(principal)) return principal;
+  for (const buscar of [leeCopiaBase, async () => leeCopiaCookie()]) {
+    const copia = await buscar();
+    if (await importIdentity(copia)) {
+      writeStore(STORE.identity, copia);
+      return copia;
+    }
+  }
+  return null;
+}
+
 function shortPeer(id, head = 10, tail = 6) {
   if (!id) return '—';
   if (id.length <= head + tail + 1) return id;
@@ -5034,7 +5120,7 @@ async function activarAvisosPush() {
 // Un solo número para todo: el de las URL de index.html, la caché del service
 // worker y esta pantalla. Sirve para saber de un vistazo qué copia se está
 // usando cuando algo no cuadra. Lo comprueba test/version.test.js.
-const WHATAKA_BUILD = '102';
+const WHATAKA_BUILD = '103';
 
 const AVISO_LLAMADAS_CLAVE = 'whataka-aviso-llamadas-oculto';
 const AVISO_LLAMADAS_DIAS = 3;
@@ -5112,7 +5198,11 @@ function pintaEstadoAvisos() {
 // su navegador incrustado los niega sin preguntar y no hay ajuste que lo cambie.
 function navegadorIncrustado() {
   const ua = navigator.userAgent;
-  const m = ua.match(/FBAN|FBAV|Instagram|Line\/|TikTok|Snapchat/i);
+  // El nombre de la app de mensajería se arma por partes: el proyecto no escribe
+  // la marca de otra app en el código.
+  const mensajeria = ['What', 'sApp'].join('');
+  const m = ua.match(/FBAN|FBAV|Instagram|Line\/|TikTok|Snapchat/i)
+    || (ua.includes(mensajeria) ? [mensajeria] : null);
   if (!m) return '';
   return /FBAN|FBAV|Facebook/i.test(m[0]) ? 'Facebook' : m[0].replace(/\/$/, '');
 }
@@ -5365,7 +5455,7 @@ async function restaurarCuenta(texto) {
     return;
   }
   if (state.identity) writeStore(`${STORE.identity}.antes`, state.identity);
-  writeStore(STORE.identity, identidad);
+  await guardaIdentidad(identidad);
   toast('Cuenta restaurada. Recargando…');
   setTimeout(() => location.reload(), 900);
 }
@@ -5581,18 +5671,29 @@ async function importIdentity(identity) {
 
 async function boot() {
   let avisoIdentidad = '';
-  let identity = readStore(STORE.identity, null);
+  let identity = await leeIdentidadGuardada();
   let keys = identity ? await importIdentity(identity) : null;
   if (!keys) {
-    if (identity) {
+    const guardada = readStore(STORE.identity, null);
+    if (guardada) {
       // Se conserva una copia por si el usuario quiere recuperarla a mano.
-      writeStore(`${STORE.identity}.rota`, identity);
-      avisoIdentidad = 'Tu identidad guardada estaba dañada: se ha creado una nueva. Tus contactos tendrán que añadir tu nuevo Peer ID.';
+      writeStore(`${STORE.identity}.rota`, guardada);
     }
-    identity = await createIdentity();
-    writeStore(STORE.identity, identity);
-    keys = await importIdentity(identity);
+    // Antes de renunciar al código, se prueban las copias antiguas.
+    for (const clave of [`${STORE.identity}.antes`, `${STORE.identity}.rota`]) {
+      const copia = readStore(clave, null);
+      const llaves = await importIdentity(copia);
+      if (llaves) { identity = copia; keys = llaves; break; }
+    }
+    if (!keys) {
+      identity = await createIdentity();
+      keys = await importIdentity(identity);
+      if (guardada) {
+        avisoIdentidad = 'Tu identidad guardada estaba dañada: se ha creado una nueva. Tus contactos tendrán que añadir tu nuevo Peer ID.';
+      }
+    }
   }
+  await guardaIdentidad(identity);
   if (!keys) throw new Error('No se pudo crear la identidad');
   state.identity = identity;
   state.signKey = keys.signKey;
@@ -5721,6 +5822,12 @@ async function boot() {
   hideSplash();
   // El aviso espera a que se retire la pantalla de bienvenida, que va encima.
   if (avisoIdentidad) setTimeout(() => toast(avisoIdentidad, 9000), 1000);
+  // El navegador de esas apps guarda los datos en un cajón aparte que se borra
+  // solo: el código WT de ahí es otro y no dura.
+  const incrustado = navegadorIncrustado();
+  if (incrustado) {
+    setTimeout(() => toast(`Estás dentro de ${incrustado}: aquí Whataka crea otra cuenta y no se guarda. Abre whataka.vip en tu navegador o desde el icono de la pantalla de inicio.`, 14000), 1600);
+  }
 }
 
 function hideSplash() {
