@@ -188,6 +188,25 @@ elegir un fondo). Los sombreros y las caretas salen de `lib/disfraces.js`, que
 `categoria: 'sombrero'` y `categoria: 'careta'`, y el detector de cara (face-api
 en `vendor/cara/`) solo se descarga la primera vez que se elige uno.
 
+## Repique con la app cerrada
+
+El relé guarda en memoria las suscripciones push (`lib/push.js`) y las exporta a
+un archivo (`lib/persistencia.js`). En el plan gratuito de Render ese archivo se
+borra en cada despliegue y el servicio se duerme a los 15 minutos sin tráfico:
+al despertar, la lista de suscripciones está vacía y ningún teléfono puede sonar
+hasta que vuelve a abrir la app. De ahí el aviso al que llama «No puedo despertar
+su teléfono».
+
+Medidas que hay en el repo:
+
+- `.github/workflows/keep-alive.yml` late cada 10 minutos para que el relé no se
+  duerma (se puede borrar si el servicio pasa a un plan de pago).
+- `app.js` vuelve a registrarse en `/api/push/subscribe` al abrir la app, al
+  volver a primer plano y al recuperar conexión.
+- `Ajustes → DIAGNÓSTICO DE REPIQUE` consulta `/api/push/estado` y el botón
+  «Probar aviso» lanza `/api/push/probar`: así se comprueba de verdad que el
+  teléfono está registrado, sin suponerlo por el permiso.
+
 ## Llamadas y repetidor TURN
 
 Las llamadas son P2P: el relé solo intercambia señalización. Sin TURN, dos

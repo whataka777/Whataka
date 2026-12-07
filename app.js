@@ -5034,7 +5034,7 @@ async function activarAvisosPush() {
 // Un solo número para todo: el de las URL de index.html, la caché del service
 // worker y esta pantalla. Sirve para saber de un vistazo qué copia se está
 // usando cuando algo no cuadra. Lo comprueba test/version.test.js.
-const WHATAKA_BUILD = '98';
+const WHATAKA_BUILD = '99';
 
 const AVISO_LLAMADAS_CLAVE = 'whataka-aviso-llamadas-oculto';
 const AVISO_LLAMADAS_DIAS = 3;
@@ -5634,6 +5634,13 @@ async function boot() {
   if (chatPedido && state.peers[chatPedido]) openChat(chatPedido);
   connect();
   activarAvisosPush();
+  // El relé gratuito pierde las suscripciones cuando se reinicia, y el móvil
+  // solo las recupera abriendo la app. Volver a registrarse al volver a primer
+  // plano (o al recuperar datos) evita que el teléfono quede sordo.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') activarAvisosPush();
+  });
+  window.addEventListener('online', () => activarAvisosPush());
   pintaEstadoAvisos();
   pintaAvisoLlamadas();
   const etiquetaVersion = document.getElementById('app-version');
