@@ -377,20 +377,83 @@ app.get('/api/peers', (req, res) => {
   res.json({ count: peers.size, peers: peerList().map(({ id, name, connections }) => ({ id, name, connections })) });
 });
 
+// Credenciales TURN que caducan. Si hay un servicio que las emite, el relé las
+// pide y las guarda en caché: la clave larga vive solo en el servidor y quien
+// abra /api/ice se lleva unas credenciales que pronto dejan de valer.
+let turnFresco = { valor: null, expira: 0, ultimoBueno: null };
+
+function urlCredencialesTurn() {
+  const base = (process.env.ICE_TURN_API_URL || '').trim();
+  if (!base) return null;
+  const clave = (process.env.ICE_TURN_API_KEY || '').trim();
+  if (base.includes('{key}')) return base.replace('{key}', encodeURIComponent(clave));
+  return base;
+}
+
+function soloServidoresTurn(datos) {
+  const lista = Array.isArray(datos)
+    ? datos
+    : (datos && Array.isArray(datos.iceServers) ? datos.iceServers : [datos]);
+  const salida = [];
+  for (const servidor of lista) {
+    if (!servidor || !servidor.urls) continue;
+    const urls = (Array.isArray(servidor.urls) ? servidor.urls : [servidor.urls])
+      .filter((u) => typeof u === 'string' && /^turns?:/.test(u.trim()));
+    if (!urls.length) continue;
+    salida.push({ urls, username: servidor.username, credential: servidor.credential });
+  }
+  return salida;
+}
+
+async function servidoresTurnFrescos() {
+  const url = urlCredencialesTurn();
+  if (!url) return null;
+  const ahora = Date.now();
+  if (turnFresco.valor && ahora < turnFresco.expira) return turnFresco.valor;
+  const ttl = Number(process.env.ICE_TURN_API_TTL || 1800) * 1000;
+  const clave = (process.env.ICE_TURN_API_KEY || '').trim();
+  const control = new AbortController();
+  const reloj = setTimeout(() => control.abort(), 8000);
+  try {
+    const res = await fetch(url, {
+      signal: control.signal,
+      headers: clave && !url.includes(encodeURIComponent(clave))
+        ? { Authorization: `Bearer ${clave}` }
+        : {},
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const servidores = soloServidoresTurn(await res.json());
+    if (!servidores.length) throw new Error('sin servidores TURN');
+    turnFresco = { valor: servidores, expira: ahora + ttl, ultimoBueno: servidores };
+    return servidores;
+  } catch {
+    // Si el servicio falla se sigue usando lo último bueno hasta que se pueda
+    // renovar: una caída del proveedor no debe dejar sin llamadas.
+    return turnFresco.ultimoBueno;
+  } finally {
+    clearTimeout(reloj);
+  }
+}
+
 // Servidores ICE para las llamadas. STUN basta en la mayoría de redes; con
 // TURN (redes móviles o NAT estricto) se configura por variables de entorno,
 // sin tocar el código. El navegador pide esta lista al iniciar una llamada.
-app.get('/api/ice', (req, res) => {
+app.get('/api/ice', async (req, res) => {
   const stun = (process.env.ICE_STUN_URLS || 'stun:stun.l.google.com:19302,stun:stun1.l.google.com:19302')
     .split(',').map((s) => s.trim()).filter(Boolean);
   const iceServers = [{ urls: stun }];
-  const turnUrl = (process.env.ICE_TURN_URL || '').trim();
-  if (turnUrl) {
-    iceServers.push({
-      urls: turnUrl.split(',').map((s) => s.trim()).filter(Boolean),
-      username: process.env.ICE_TURN_USERNAME || undefined,
-      credential: process.env.ICE_TURN_CREDENTIAL || undefined,
-    });
+  const frescos = await servidoresTurnFrescos();
+  if (frescos && frescos.length) {
+    iceServers.push(...frescos);
+  } else {
+    const turnUrl = (process.env.ICE_TURN_URL || '').trim();
+    if (turnUrl) {
+      iceServers.push({
+        urls: turnUrl.split(',').map((s) => s.trim()).filter(Boolean),
+        username: process.env.ICE_TURN_USERNAME || undefined,
+        credential: process.env.ICE_TURN_CREDENTIAL || undefined,
+      });
+    }
   }
   res.json({ iceServers });
 });

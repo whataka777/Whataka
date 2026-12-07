@@ -197,6 +197,13 @@ servicio de Render usando los secretos del repo `TURN_URL`, `TURN_USERNAME` y
 app las aplica en todos los teléfonos. El campo de Ajustes queda como excepción
 para un teléfono concreto.
 
+Mejor aún: si el proveedor emite credenciales que caducan, basta con los
+secretos `TURN_API_URL` (admite `{key}`) y `TURN_API_KEY`. El relé las pide, las
+cachea `ICE_TURN_API_TTL` segundos (30 minutos por defecto) y sirve credenciales
+de corta vida; la clave larga nunca llega al navegador, así que copiar lo que
+devuelve `/api/ice` no sirve de nada. Si el proveedor falla se sigue usando lo
+último bueno. Cubierto por `test/ice-caducan.test.js`.
+
 ## Repique con la app cerrada
 
 El relé guarda en memoria las suscripciones push (`lib/push.js`) y las exporta a

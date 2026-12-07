@@ -17,17 +17,28 @@ jobs:
       - name: Escribir las variables en Render
         env:
           RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          TURN_API_URL: ${{ secrets.TURN_API_URL }}
+          TURN_API_KEY: ${{ secrets.TURN_API_KEY }}
           TURN_URL: ${{ secrets.TURN_URL }}
           TURN_USERNAME: ${{ secrets.TURN_USERNAME }}
           TURN_CREDENTIAL: ${{ secrets.TURN_CREDENTIAL }}
         run: |
           set -euo pipefail
-          for nombre in RENDER_API_KEY TURN_URL TURN_USERNAME TURN_CREDENTIAL; do
-            if [ -z "${!nombre:-}" ]; then
-              echo "Falta el secreto $nombre en el repositorio." >&2
-              exit 1
-            fi
-          done
+          if [ -z "${RENDER_API_KEY:-}" ]; then
+            echo "Falta el secreto RENDER_API_KEY en el repositorio." >&2
+            exit 1
+          fi
+          # Dos formas: credenciales que caducan (recomendada, la clave larga se
+          # queda en el servidor) o credenciales fijas.
+          if [ -n "${TURN_API_URL:-}" ] && [ -n "${TURN_API_KEY:-}" ]; then
+            modo=caducan
+          elif [ -n "${TURN_URL:-}" ] && [ -n "${TURN_USERNAME:-}" ] && [ -n "${TURN_CREDENTIAL:-}" ]; then
+            modo=fijas
+          else
+            echo "Faltan secretos: usa TURN_API_URL + TURN_API_KEY, o TURN_URL + TURN_USERNAME + TURN_CREDENTIAL." >&2
+            exit 1
+          fi
+          echo "Modo: $modo"
 
           servicio=srv-dbrneam7bikc73b2iu2g
           api="https://api.render.com/v1/services/${servicio}/env-vars"
@@ -40,17 +51,23 @@ jobs:
             exit 1
           fi
 
-          nuevas=$(printf '%s' "$actuales" | jq -c \
-            --arg url "$TURN_URL" \
-            --arg usuario "$TURN_USERNAME" \
-            --arg clave "$TURN_CREDENTIAL" '
-              [.[] | .envVar | {key: .key, value: (.value // "")}]
-              | map(select(.key | test("^ICE_TURN_") | not))
-              + [
-                  {key: "ICE_TURN_URL", value: $url},
-                  {key: "ICE_TURN_USERNAME", value: $usuario},
-                  {key: "ICE_TURN_CREDENTIAL", value: $clave}
-                ]')
+          if [ "$modo" = "caducan" ]; then
+            extra=$(jq -cn --arg url "$TURN_API_URL" --arg clave "$TURN_API_KEY" '[
+              {key: "ICE_TURN_API_URL", value: $url},
+              {key: "ICE_TURN_API_KEY", value: $clave}
+            ]')
+          else
+            extra=$(jq -cn --arg url "$TURN_URL" --arg usuario "$TURN_USERNAME" --arg clave "$TURN_CREDENTIAL" '[
+              {key: "ICE_TURN_URL", value: $url},
+              {key: "ICE_TURN_USERNAME", value: $usuario},
+              {key: "ICE_TURN_CREDENTIAL", value: $clave}
+            ]')
+          fi
+
+          nuevas=$(printf '%s' "$actuales" | jq -c --argjson extra "$extra" '
+            [.[] | .envVar | {key: .key, value: (.value // "")}]
+            | map(select(.key | test("^ICE_TURN_") | not))
+            + $extra')
 
           codigo=$(curl -sS -o /tmp/respuesta.json -w '%{http_code}' -X PUT \
             -H "Authorization: Bearer $RENDER_API_KEY" \
