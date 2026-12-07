@@ -1,4 +1,4 @@
-const CACHE = 'whataka-v103';
+const CACHE = 'whataka-v104';
 const ASSETS = [
   './',
   './index.html',

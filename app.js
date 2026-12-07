@@ -1604,10 +1604,135 @@ function renderChats() {
         </div>
         <p class="last-msg">${r.last ? escapeHtml((r.last.from === state.identity.peerId ? '' : '') + r.last.text) : 'Sin mensajes todavía'}</p>
       </div>
+      <button class="chat-row-more" data-peer="${escapeHtml(r.id)}" title="Opciones del chat" aria-label="Opciones del chat"
+        style="background:none;border:0;color:var(--text-muted);padding:8px 2px 8px 10px;font-size:15px;cursor:pointer;flex-shrink:0;">
+        <i class="fa-solid fa-ellipsis-vertical"></i>
+      </button>
     </div>`).join('');
 
   list.querySelectorAll('.chat-row').forEach((row) => {
     row.addEventListener('click', () => openChat(row.dataset.peer));
+  });
+  list.querySelectorAll('.chat-row-more').forEach((boton) => {
+    boton.addEventListener('click', (evento) => {
+      evento.stopPropagation();
+      showOpcionesChat(boton.dataset.peer);
+    });
+  });
+}
+
+// ─────────────────────────────────────────────────────────────
+// Vaciar o eliminar un chat
+// ─────────────────────────────────────────────────────────────
+
+function nombreDeContacto(peerId) {
+  return state.peers[peerId]?.name || `Peer ${shortPeer(peerId, 8, 4)}`;
+}
+
+function showOpcionesChat(peerId) {
+  const nombre = nombreDeContacto(peerId);
+  const cuantos = (state.messages[peerId] || []).length;
+  openModal(`🗑️ ${nombre}`, `
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <p style="font-size:12.5px;color:var(--text-muted);margin:0;">
+        ${cuantos
+          ? `${cuantos} mensaje${cuantos === 1 ? '' : 's'} guardado${cuantos === 1 ? '' : 's'} en este teléfono.`
+          : 'No hay mensajes guardados en este teléfono.'}
+        Lo que el otro teléfono ya recibió no se puede borrar desde aquí.
+      </p>
+      <button class="ghost-btn" id="op-vaciar">Vaciar conversación</button>
+      <button class="ghost-btn" id="op-eliminar" style="color:#ff7b7b;">Eliminar de la lista</button>
+      <button class="primary-btn" id="op-cancelar">Cancelar</button>
+    </div>
+  `);
+  $('#op-cancelar').addEventListener('click', closeModal);
+  $('#op-vaciar').addEventListener('click', () => confirmarBorradoChat(peerId, 'vaciar'));
+  $('#op-eliminar').addEventListener('click', () => confirmarBorradoChat(peerId, 'eliminar'));
+}
+
+function confirmarBorradoChat(peerId, modo) {
+  const vaciar = modo === 'vaciar';
+  const nombre = escapeHtml(nombreDeContacto(peerId));
+  openModal(vaciar ? '🧹 Vaciar conversación' : '🗑️ Eliminar de la lista', `
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <p style="font-size:13px;color:var(--text-strong);margin:0;">
+        ${vaciar
+          ? `Se borrarán los mensajes de <strong>${nombre}</strong> guardados en este teléfono. El contacto sigue en la lista.`
+          : `<strong>${nombre}</strong> desaparecerá de la lista y se borrarán sus mensajes de este teléfono.`}
+      </p>
+      <p style="font-size:12px;color:var(--text-muted);margin:0;">
+        ${vaciar
+          ? 'Esto no borra lo que el otro teléfono ya recibió.'
+          : 'Para volver a hablar tendrás que añadir su Peer ID otra vez.'}
+      </p>
+      <div class="modal-btn-row">
+        <button class="ghost-btn" id="conf-no">Mejor no</button>
+        <button class="primary-btn" id="conf-si">${vaciar ? 'Sí, vaciar' : 'Sí, eliminar'}</button>
+      </div>
+    </div>
+  `);
+  $('#conf-no').addEventListener('click', closeModal);
+  $('#conf-si').addEventListener('click', () => {
+    if (vaciar) vaciarConversacion(peerId);
+    else eliminarContacto(peerId);
+    closeModal();
+    toast(vaciar ? 'Conversación vaciada' : 'Contacto eliminado');
+  });
+}
+
+function vaciarConversacion(peerId) {
+  delete state.messages[peerId];
+  writeStore(STORE.messages, state.messages);
+  if (state.activePeer === peerId) renderChat();
+  renderChats();
+  renderDashboard();
+}
+
+function eliminarContacto(peerId) {
+  delete state.messages[peerId];
+  delete state.peers[peerId];
+  delete state.keyCache[peerId];
+  writeStore(STORE.messages, state.messages);
+  writeStore(STORE.peers, state.peers);
+  writeStore(STORE.keys, state.keyCache);
+  if (state.activePeer === peerId) {
+    state.activePeer = null;
+    showScreen('home-screen');
+  }
+  renderChats();
+  renderDashboard();
+  renderCalls();
+}
+
+function showVaciarTodo() {
+  const total = Object.values(state.messages).reduce((n, lista) => n + lista.length, 0);
+  const contactos = Object.keys(state.peers).length;
+  openModal('🧹 Vaciar todas las conversaciones', `
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <p style="font-size:13px;color:var(--text-strong);margin:0;">
+        Se borrarán los <strong>${total}</strong> mensaje${total === 1 ? '' : 's'} guardado${total === 1 ? '' : 's'}
+        en este teléfono. ${contactos
+          ? `Los ${contactos} contacto${contactos === 1 ? '' : 's'} siguen en la lista.`
+          : 'No hay contactos guardados.'}
+      </p>
+      <p style="font-size:12px;color:var(--text-muted);margin:0;">
+        Esto no borra lo que los otros teléfonos ya recibieron, ni toca tu cuenta ni tus claves.
+      </p>
+      <div class="modal-btn-row">
+        <button class="ghost-btn" id="todo-no">Mejor no</button>
+        <button class="primary-btn" id="todo-si">Sí, vaciar todo</button>
+      </div>
+    </div>
+  `);
+  $('#todo-no').addEventListener('click', closeModal);
+  $('#todo-si').addEventListener('click', () => {
+    state.messages = {};
+    writeStore(STORE.messages, state.messages);
+    if (state.activePeer) renderChat();
+    closeModal();
+    renderChats();
+    renderDashboard();
+    toast('Todas las conversaciones vaciadas');
   });
 }
 
@@ -5120,7 +5245,7 @@ async function activarAvisosPush() {
 // Un solo número para todo: el de las URL de index.html, la caché del service
 // worker y esta pantalla. Sirve para saber de un vistazo qué copia se está
 // usando cuando algo no cuadra. Lo comprueba test/version.test.js.
-const WHATAKA_BUILD = '103';
+const WHATAKA_BUILD = '104';
 
 const AVISO_LLAMADAS_CLAVE = 'whataka-aviso-llamadas-oculto';
 const AVISO_LLAMADAS_DIAS = 3;
@@ -5608,6 +5733,8 @@ function bindEvents() {
   if (btnTraductor) btnTraductor.addEventListener('click', showTraductorMaracucho);
   const btnTurn = $('#btn-turn-propio');
   if (btnTurn) btnTurn.addEventListener('click', showTurnPropio);
+  const btnVaciarChats = $('#btn-vaciar-chats');
+  if (btnVaciarChats) btnVaciarChats.addEventListener('click', showVaciarTodo);
   aplicaTurnPropio();
   applyWhatakaLangTheme();
   const btnChatCamera = $('#btn-chat-camera');
