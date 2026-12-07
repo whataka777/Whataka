@@ -1,4 +1,4 @@
-const CACHE = 'whataka-v97';
+const CACHE = 'whataka-v98';
 const ASSETS = [
   './',
   './index.html',
@@ -72,6 +72,19 @@ self.addEventListener('push', (event) => {
         icon: './icons/icon-192.png',
         badge: './icons/icon-192.png',
         vibrate: [200, 100, 200],
+        data: datos,
+      }),
+    );
+    return;
+  }
+  if (datos.tipo === 'prueba') {
+    event.waitUntil(
+      self.registration.showNotification('Avisos de Whataka: todo listo', {
+        body: 'Si ves esto con la app cerrada, las llamadas te van a sonar.',
+        tag: 'prueba-whataka',
+        icon: './icons/icon-192.png',
+        badge: './icons/icon-192.png',
+        vibrate: [300, 120, 300],
         data: datos,
       }),
     );

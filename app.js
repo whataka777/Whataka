@@ -1247,6 +1247,13 @@ function showDiagnosticoRepiqueModal() {
       ${row(isStandalone, '2. Instalada en pantalla de inicio', isStandalone ? 'Abierta como app instalada (PWA).' : 'En iPhone es obligatorio añadirla a pantalla de inicio.')}
       ${row(hasSw, '3. Despertar en segundo plano', hasSw ? 'Service Worker listo para repique push.' : 'Navegador sin soporte de Service Worker.')}
       ${row(batOk, '4. Batería sin restricciones (Android)', batOk ? 'Marcado como sin restricciones.' : 'Ajustes → Apps → Whataka → Batería → Sin restricciones.', batOk ? '' : '<button type="button" id="diag-btn-bat" style="border:0;border-radius:999px;padding:6px 12px;font-size:11.5px;font-weight:700;background:var(--bg-panel);color:var(--text-main);border:1px solid var(--border-color);cursor:pointer;">Listo</button>')}
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:var(--bg-card);border:1px solid rgba(255,255,255,0.08);">
+        <div style="min-width:0;flex:1;">
+          <strong id="diag-push-titulo" style="font-size:13px;color:var(--text-muted);">• 5. Registro en el relé</strong>
+          <p id="diag-push-detalle" style="font-size:11.5px;color:var(--text-muted);margin:2px 0 0;">Comprobando…</p>
+        </div>
+        <button type="button" id="diag-btn-push" style="border:0;border-radius:999px;padding:6px 12px;font-size:11.5px;font-weight:700;background:var(--accent-gold);color:#181308;cursor:pointer;">Probar aviso</button>
+      </div>
       <button type="button" id="diag-btn-test" style="margin-top:4px;border:0;border-radius:999px;padding:10px 14px;font-size:13px;font-weight:700;background:var(--accent-gold);color:#181308;cursor:pointer;">
         🔔 Probar repique y vibración ahora
       </button>
@@ -1263,6 +1270,62 @@ function showDiagnosticoRepiqueModal() {
     try { localStorage.setItem('whataka.batteryUnrestricted', '1'); } catch {}
     showDiagnosticoRepiqueModal();
   });
+  // El permiso concedido no basta: si el teléfono nunca llegó a registrarse en
+  // el relé, no hay quien lo despierte. Se pregunta al relé, no se supone.
+  const pushTitulo = $('#diag-push-titulo');
+  const pushDetalle = $('#diag-push-detalle');
+  const pintaPush = (avisos) => {
+    const ok = avisos > 0;
+    pushTitulo.style.color = ok ? 'var(--online)' : 'var(--accent-gold)';
+    pushTitulo.textContent = `${ok ? '✓' : '•'} 5. Registro en el relé`;
+    pushDetalle.textContent = ok
+      ? `El relé puede despertar ${avisos} dispositivo${avisos === 1 ? '' : 's'} de esta cuenta.`
+      : 'El relé no tiene ningún dispositivo de esta cuenta: toca «Probar aviso» para registrarlo.';
+  };
+  const consultaPush = async () => {
+    try {
+      const res = await fetch(`${RELAY_HTTP}/api/push/estado?peerId=${encodeURIComponent(state.identity.peerId)}`, { cache: 'no-store' });
+      const datos = await res.json();
+      pintaPush(Number(datos.avisos) || 0);
+      return Number(datos.avisos) || 0;
+    } catch {
+      pushDetalle.textContent = 'No se pudo preguntar al relé.';
+      return -1;
+    }
+  };
+  const bPush = $('#diag-btn-push');
+  if (bPush) bPush.addEventListener('click', async () => {
+    bPush.disabled = true;
+    bPush.textContent = 'Enviando…';
+    try {
+      let avisos = await consultaPush();
+      if (avisos === 0) {
+        await activarAvisosPush();
+        avisos = await consultaPush();
+      }
+      if (avisos <= 0) {
+        toast('Este teléfono no pudo registrarse: revisa que los avisos estén permitidos', 7000);
+        return;
+      }
+      const res = await fetch(`${RELAY_HTTP}/api/push/probar`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ peerId: state.identity.peerId }),
+      });
+      if (res.ok) {
+        toast('Aviso enviado: ciérrala app y mira si suena el teléfono', 7000);
+      } else {
+        toast('El relé no pudo enviar el aviso de prueba', 6000);
+      }
+    } catch {
+      toast('No se pudo enviar el aviso de prueba', 6000);
+    } finally {
+      bPush.disabled = false;
+      bPush.textContent = 'Probar aviso';
+    }
+  });
+  consultaPush();
+
   const bTest = $('#diag-btn-test');
   if (bTest) bTest.addEventListener('click', () => {
     desbloquearAudio();
@@ -4971,7 +5034,7 @@ async function activarAvisosPush() {
 // Un solo número para todo: el de las URL de index.html, la caché del service
 // worker y esta pantalla. Sirve para saber de un vistazo qué copia se está
 // usando cuando algo no cuadra. Lo comprueba test/version.test.js.
-const WHATAKA_BUILD = '97';
+const WHATAKA_BUILD = '98';
 
 const AVISO_LLAMADAS_CLAVE = 'whataka-aviso-llamadas-oculto';
 const AVISO_LLAMADAS_DIAS = 3;

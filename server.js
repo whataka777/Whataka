@@ -796,6 +796,33 @@ app.post('/api/push/subscribe', (req, res) => {
   res.json({ ok: true, avisos: push.cuantas(String(peerId)) });
 });
 
+// Cuántos teléfonos tiene registrados este peer. La app lo usa para saber si
+// de verdad puede sonar con la app cerrada, sin adivinar por el permiso.
+app.get('/api/push/estado', (req, res) => {
+  const peerId = String(req.query.peerId || '');
+  if (!validatePeerId(peerId)) return res.status(400).json({ error: 'peerId inválido' });
+  res.json({ avisos: push.cuantas(peerId), total: push.total() });
+});
+
+// Aviso de prueba a uno mismo: si el teléfono lo muestra con la app cerrada,
+// el repique funciona de verdad. Si no, el problema está en el móvil y no en
+// el relé.
+app.post('/api/push/probar', async (req, res) => {
+  const peerId = String((req.body && req.body.peerId) || '');
+  if (!validatePeerId(peerId)) return res.status(400).json({ error: 'peerId inválido' });
+  const avisos = push.cuantas(peerId);
+  if (!avisos) return res.status(409).json({ error: 'sin_avisos', avisos: 0 });
+  try {
+    const entregados = await push.enviar(peerId, {
+      tipo: 'prueba',
+      nombre: (directorio.get(peerId) || {}).name || 'Whataka',
+    });
+    res.json({ ok: true, avisos, entregados });
+  } catch (err) {
+    res.status(500).json({ error: 'no_enviado', detalle: String((err && err.message) || err) });
+  }
+});
+
 app.post('/api/push/unsubscribe', (req, res) => {
   const { peerId, endpoint } = req.body || {};
   push.desuscribir(String(peerId || ''), endpoint ? String(endpoint) : null);
