@@ -1186,6 +1186,8 @@ function getWhatakaLang() {
   }
 }
 
+const BANDERA_ZULIA = '<svg width="22" height="15" viewBox="0 0 24 16" style="border-radius:3px;flex-shrink:0;"><rect width="24" height="8" fill="#0038A8"/><rect y="8" width="24" height="8" fill="#111111"/><circle cx="12" cy="8" r="3.8" fill="#FFD54F"/></svg>';
+
 function applyWhatakaLangTheme(langId) {
   const id = langId || getWhatakaLang();
   const isZulia = id === 'zulia';
@@ -1199,11 +1201,13 @@ function applyWhatakaLangTheme(langId) {
   const lbl = $('#idioma-region-estado');
   const found = WHATAKA_LANGS.find((l) => l.id === id) || WHATAKA_LANGS[0];
   if (lbl) lbl.textContent = isZulia ? 'República Independiente del Zulia · Modo Dorado' : `${found.native} · Multi-lenguaje global`;
+  const bandera = $('#dash-idioma-flag');
+  if (bandera) bandera.innerHTML = isZulia ? BANDERA_ZULIA : found.flag;
 }
 
 function showIdiomaRegionModal() {
   const actual = getWhatakaLang();
-  const zuliaSvg = '<svg width="24" height="16" viewBox="0 0 24 16" style="border-radius:3px;flex-shrink:0;"><rect width="24" height="8" fill="#0038A8"/><rect y="8" width="24" height="8" fill="#111111"/><circle cx="12" cy="8" r="3.8" fill="#FFD54F"/></svg>';
+  const zuliaSvg = BANDERA_ZULIA;
   const items = WHATAKA_LANGS.map((l) => {
     const activo = l.id === actual;
     const icono = l.id === 'zulia' ? zuliaSvg : `<span style="font-size:20px;line-height:1;">${l.flag}</span>`;
@@ -5245,7 +5249,7 @@ async function activarAvisosPush() {
 // Un solo número para todo: el de las URL de index.html, la caché del service
 // worker y esta pantalla. Sirve para saber de un vistazo qué copia se está
 // usando cuando algo no cuadra. Lo comprueba test/version.test.js.
-const WHATAKA_BUILD = '104';
+const WHATAKA_BUILD = '105';
 
 const AVISO_LLAMADAS_CLAVE = 'whataka-aviso-llamadas-oculto';
 const AVISO_LLAMADAS_DIAS = 3;
@@ -5733,6 +5737,8 @@ function bindEvents() {
   if (btnTraductor) btnTraductor.addEventListener('click', showTraductorMaracucho);
   const btnTurn = $('#btn-turn-propio');
   if (btnTurn) btnTurn.addEventListener('click', showTurnPropio);
+  const btnDashIdioma = $('#btn-dash-idioma');
+  if (btnDashIdioma) btnDashIdioma.addEventListener('click', showIdiomaRegionModal);
   const btnVaciarChats = $('#btn-vaciar-chats');
   if (btnVaciarChats) btnVaciarChats.addEventListener('click', showVaciarTodo);
   aplicaTurnPropio();

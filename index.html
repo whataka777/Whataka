@@ -2806,6 +2806,29 @@
       0% { transform: translateX(-120%); }
       100% { transform: translateX(320%); }
     }
+    /* ============ TELÉFONOS PEQUEÑOS ============ */
+    @media (max-width: 400px) {
+      :root { --header-h: 52px; --nav-h: 58px; }
+      .app-bar { padding-left: 10px; padding-right: 6px; gap: 6px; }
+      .brand { gap: 8px; }
+      .brand h1 { font-size: 17px; }
+      .app-bar-actions { gap: 2px; }
+      .app-bar-actions button { width: 36px; height: 36px; font-size: 17px; }
+      .chat-row { padding: 8px 10px; gap: 10px; }
+      .avatar { width: 44px; height: 44px; font-size: 19px; }
+      .chat-meta h4 { font-size: 14.5px; }
+      .last-msg { font-size: 12.5px; }
+      .nav-item { font-size: 9px; }
+      .nav-item i, .nav-item .nav-emoji { font-size: 17px; }
+      .quantum-setting-item { padding: 10px 12px; }
+    }
+    @media (max-width: 340px) {
+      .brand h1 { font-size: 15px; }
+      .app-bar-actions button { width: 34px; height: 34px; font-size: 16px; }
+      .chat-row { padding: 7px 8px; gap: 8px; }
+      .avatar { width: 40px; height: 40px; font-size: 17px; }
+      .nav-item { font-size: 8.5px; letter-spacing: -.2px; }
+    }
   </style>
 </head>
 <body>
@@ -2861,6 +2884,9 @@
           <h1 id="brand-title">Whataka</h1>
         </div>
         <div class="app-bar-actions" id="bar-actions-dashboard">
+          <button id="btn-dash-idioma" title="Idioma y Región" aria-label="Idioma y Región">
+            <span id="dash-idioma-flag" style="font-size:18px;line-height:1;">🇻🇪</span>
+          </button>
           <button id="btn-dash-headset" title="Perfil y Soporte" aria-label="Perfil y Soporte"><i class="fa-solid fa-headset" style="font-size: 19px; color: var(--accent);"></i></button>
           <button id="btn-sala" title="Sala de donaciones" aria-label="Sala de donaciones"><i class="fa-solid fa-mug-hot" aria-hidden="true"></i></button>
         </div>
@@ -3493,17 +3519,17 @@
   </div>
 
   <script src="./vendor/ethers.umd.min.js"></script>
-  <script src="./lib/niveles.js?v=104"></script>
-  <script src="./lib/referidos.js?v=104"></script>
-  <script src="./lib/donaciones.js?v=104"></script>
-  <script src="./lib/stickers.js?v=104"></script>
-  <script src="./lib/llamadas.js?v=104"></script>
-  <script src="./lib/maracucho.js?v=104"></script>
-  <script src="./lib/turn.js?v=104"></script>
-  <script src="./lib/disfraces.js?v=104"></script>
-  <script src="./lib/efectos.js?v=104"></script>
-  <script src="./lib/relay-url.js?v=104"></script>
-  <script src="./lib/seguridad.js?v=104"></script>
-  <script src="./app.js?v=104"></script>
+  <script src="./lib/niveles.js?v=105"></script>
+  <script src="./lib/referidos.js?v=105"></script>
+  <script src="./lib/donaciones.js?v=105"></script>
+  <script src="./lib/stickers.js?v=105"></script>
+  <script src="./lib/llamadas.js?v=105"></script>
+  <script src="./lib/maracucho.js?v=105"></script>
+  <script src="./lib/turn.js?v=105"></script>
+  <script src="./lib/disfraces.js?v=105"></script>
+  <script src="./lib/efectos.js?v=105"></script>
+  <script src="./lib/relay-url.js?v=105"></script>
+  <script src="./lib/seguridad.js?v=105"></script>
+  <script src="./app.js?v=105"></script>
 </body>
 </html>
