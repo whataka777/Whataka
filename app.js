@@ -1508,7 +1508,7 @@ function switchTab(target) {
 
 function renderDashboard() {
   let unreadCount = 0;
-  let lastMessageSnippet = 'New from Whataka';
+  let lastMessageSnippet = 'Sin mensajes nuevos';
   const peers = Object.keys(state.messages || {});
   peers.forEach((p) => {
     const msgs = state.messages[p] || [];
@@ -1523,7 +1523,9 @@ function renderDashboard() {
 
   const badge = $('#dash-msg-badge');
   if (badge) {
-    badge.textContent = unreadCount > 0 ? String(unreadCount) : (peers.length > 0 ? String(peers.length) : '3');
+    const cuantos = unreadCount || peers.length;
+    badge.textContent = cuantos > 0 ? String(cuantos) : '';
+    badge.style.display = cuantos > 0 ? '' : 'none';
   }
   const sub = $('#dash-msg-sub');
   if (sub && lastMessageSnippet) {
@@ -1539,7 +1541,7 @@ function renderDashboard() {
         const name = p.name || `Peer ${shortPeer(id, 6, 4)}`;
         const initial = (name || 'P').charAt(0).toUpperCase();
         const msgs = state.messages[id] || [];
-        const lastMsg = msgs.length ? (msgs[msgs.length - 1].text || 'Archivo adjunto') : 'Recent files messages at…';
+        const lastMsg = msgs.length ? (msgs[msgs.length - 1].text || 'Archivo adjunto') : 'Sin mensajes todavía';
         return `
           <div class="dash-sync-item" data-peer="${id}">
             <div class="sync-avatar">${initial}</div>
@@ -5249,7 +5251,7 @@ async function activarAvisosPush() {
 // Un solo número para todo: el de las URL de index.html, la caché del service
 // worker y esta pantalla. Sirve para saber de un vistazo qué copia se está
 // usando cuando algo no cuadra. Lo comprueba test/version.test.js.
-const WHATAKA_BUILD = '105';
+const WHATAKA_BUILD = '106';
 
 const AVISO_LLAMADAS_CLAVE = 'whataka-aviso-llamadas-oculto';
 const AVISO_LLAMADAS_DIAS = 3;

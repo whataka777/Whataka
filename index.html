@@ -2806,6 +2806,14 @@
       0% { transform: translateX(-120%); }
       100% { transform: translateX(320%); }
     }
+    /* ============ REJILLAS DEL INICIO ============ */
+    .dash-top-grid, .dash-mid-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .dash-top-grid > *, .dash-mid-grid > * { min-width: 0; }
+    .dash-gold-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .dash-gold-btn { min-width: 0; }
+    .dash-gold-btn span { white-space: normal; line-height: 1.15; font-size: 9.5px; }
+    .dash-call-label { white-space: normal; }
+
     /* ============ TELÉFONOS PEQUEÑOS ============ */
     @media (max-width: 400px) {
       :root { --header-h: 52px; --nav-h: 58px; }
@@ -2821,6 +2829,12 @@
       .nav-item { font-size: 9px; }
       .nav-item i, .nav-item .nav-emoji { font-size: 17px; }
       .quantum-setting-item { padding: 10px 12px; }
+    }
+    @media (max-width: 360px) {
+      .dashboard-container { padding: 10px 8px; gap: 10px; }
+      .dash-gold-btn { padding: 9px 2px; }
+      .dash-gold-btn span { font-size: 8.5px; }
+      .dash-tile h3 { font-size: 14px; }
     }
     @media (max-width: 340px) {
       .brand h1 { font-size: 15px; }
@@ -2929,8 +2943,8 @@
           <div class="dash-top-grid">
             <div class="dash-tile" id="dash-tile-video">
               <div class="dash-tile-icon"><i class="fa-solid fa-video"></i></div>
-              <h3>Video Calls</h3>
-              <p>Join Group Sync</p>
+              <h3>Videollamadas</h3>
+              <p>Entrar a la sala</p>
               <div class="dash-avatar-stack">
                 <span class="stack-avatar"><i class="fa-solid fa-user"></i></span>
                 <span class="stack-avatar"><i class="fa-solid fa-user"></i></span>
@@ -2944,8 +2958,8 @@
                 <i class="fa-solid fa-comment-dots"></i>
                 <span class="dash-tile-badge" id="dash-msg-badge">3</span>
               </div>
-              <h3>Messages</h3>
-              <p id="dash-msg-sub">New from Whataka</p>
+              <h3>Mensajes</h3>
+              <p id="dash-msg-sub">Sin mensajes nuevos</p>
               <div class="dash-avatar-stack">
                 <span class="stack-avatar"><i class="fa-solid fa-user"></i></span>
                 <span class="stack-avatar"><i class="fa-solid fa-user"></i></span>
@@ -2956,21 +2970,11 @@
           <!-- MIDDLE SECTION (TEAM SYNC + ACTIVE CALL PREVIEW) -->
           <div class="dash-mid-grid">
             <div class="dash-card">
-              <div class="dash-card-title">Whataka Team Sync</div>
+              <div class="dash-card-title">Tus contactos</div>
               <div class="dash-sync-list" id="dash-sync-list">
-                <div class="dash-sync-item" id="dash-peer-demo-1">
-                  <div class="sync-avatar" style="background:#285e8e;">P</div>
-                  <div class="dash-sync-info">
-                    <h5>Project Beta</h5>
-                    <p>Recent files messages at…</p>
-                  </div>
-                </div>
-                <div class="dash-sync-item" id="dash-peer-demo-2">
-                  <div class="sync-avatar" style="background:#4a2b6d;">S</div>
-                  <div class="dash-sync-info">
-                    <h5>Sarah L.</h5>
-                    <p>Project files messages at…</p>
-                  </div>
+                <div class="dash-sync-info">
+                  <h5>Aún no tienes contactos</h5>
+                  <p>Añade un código wt1… para empezar</p>
                 </div>
               </div>
             </div>
@@ -2993,7 +2997,7 @@
                   <button class="dash-call-btn btn-hangup" id="dash-btn-hangup" title="Llamada"><i class="fa-solid fa-phone"></i></button>
                   <button class="dash-call-btn" id="dash-btn-cam" title="Cámara"><i class="fa-solid fa-video"></i></button>
                 </div>
-                <span class="dash-call-label">Test Call Ready</span>
+                <span class="dash-call-label">Llamada de prueba</span>
               </div>
             </div>
           </div>
@@ -3002,19 +3006,19 @@
           <div class="dash-gold-grid">
             <button class="dash-gold-btn" id="dash-gold-contacts">
               <i class="fa-solid fa-address-book"></i>
-              <span>Contacts</span>
+              <span>Contactos</span>
             </button>
             <button class="dash-gold-btn" id="dash-gold-group">
               <i class="fa-solid fa-user-group"></i>
-              <span>Group Setup</span>
+              <span>Grupos</span>
             </button>
             <button class="dash-gold-btn" id="dash-gold-share">
               <i class="fa-solid fa-arrow-up-from-bracket"></i>
-              <span>Share File</span>
+              <span>Compartir</span>
             </button>
             <button class="dash-gold-btn" id="dash-gold-calendar">
               <i class="fa-solid fa-calendar-days"></i>
-              <span>Calendar Sync</span>
+              <span>Calendario</span>
             </button>
           </div>
         </div>
@@ -3519,17 +3523,17 @@
   </div>
 
   <script src="./vendor/ethers.umd.min.js"></script>
-  <script src="./lib/niveles.js?v=105"></script>
-  <script src="./lib/referidos.js?v=105"></script>
-  <script src="./lib/donaciones.js?v=105"></script>
-  <script src="./lib/stickers.js?v=105"></script>
-  <script src="./lib/llamadas.js?v=105"></script>
-  <script src="./lib/maracucho.js?v=105"></script>
-  <script src="./lib/turn.js?v=105"></script>
-  <script src="./lib/disfraces.js?v=105"></script>
-  <script src="./lib/efectos.js?v=105"></script>
-  <script src="./lib/relay-url.js?v=105"></script>
-  <script src="./lib/seguridad.js?v=105"></script>
-  <script src="./app.js?v=105"></script>
+  <script src="./lib/niveles.js?v=106"></script>
+  <script src="./lib/referidos.js?v=106"></script>
+  <script src="./lib/donaciones.js?v=106"></script>
+  <script src="./lib/stickers.js?v=106"></script>
+  <script src="./lib/llamadas.js?v=106"></script>
+  <script src="./lib/maracucho.js?v=106"></script>
+  <script src="./lib/turn.js?v=106"></script>
+  <script src="./lib/disfraces.js?v=106"></script>
+  <script src="./lib/efectos.js?v=106"></script>
+  <script src="./lib/relay-url.js?v=106"></script>
+  <script src="./lib/seguridad.js?v=106"></script>
+  <script src="./app.js?v=106"></script>
 </body>
 </html>
