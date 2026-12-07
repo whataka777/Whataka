@@ -1,8 +1,8 @@
 // Comprueba en un navegador de verdad que:
 //  1. la vista pequeña de la videollamada se mueve (no se queda fija),
-//  2. el lápiz abre el panel con varios fondos, sombreros y caretas,
+//  2. el lápiz abre el panel con varios fondos, filtros, efectos, sombreros y caretas,
 //  3. el fondo elegido llega al otro lado de la llamada,
-//  4. el sombrero y la careta elegidos se aplican al lienzo,
+//  4. el sombrero, la careta, el filtro y el efecto animado se aplican al lienzo,
 //  5. volver a "Sin fondo"/"Ninguno" devuelve la cámara.
 import { chromium } from 'playwright';
 
@@ -15,6 +15,7 @@ const comprueba = (ok, texto) => {
 };
 
 const b = await chromium.launch({
+  executablePath: process.env.CHROMIUM_PATH || undefined,
   args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'],
 });
 
@@ -81,11 +82,15 @@ await A.waitForTimeout(400);
 const panel = await A.evaluate(() => ({
   abierto: !document.getElementById('call-efectos').hidden,
   fondos: document.querySelectorAll('#call-efectos-fondos [data-efecto]').length,
+  filtros: document.querySelectorAll('#call-efectos-filtros [data-efecto]').length,
+  ambientes: document.querySelectorAll('#call-efectos-ambientes [data-efecto]').length,
   sombreros: document.querySelectorAll('#call-efectos-sombreros [data-efecto]').length,
   caretas: document.querySelectorAll('#call-efectos-caretas [data-efecto]').length,
 }));
 comprueba(panel.abierto, 'el panel de efectos se abre');
 comprueba(panel.fondos >= 6, `hay varios fondos (${panel.fondos})`);
+comprueba(panel.filtros >= 20, `hay muchos filtros (${panel.filtros})`);
+comprueba(panel.ambientes >= 12, `hay muchos efectos animados (${panel.ambientes})`);
 comprueba(panel.sombreros >= 10, `hay varios sombreros (${panel.sombreros})`);
 comprueba(panel.caretas >= 10, `hay varias caretas (${panel.caretas})`);
 await A.screenshot({ path: '/tmp/efectos-panel.png' });
@@ -101,6 +106,17 @@ comprueba(await A.evaluate(() => call.efectos
   && call.efectos.estado().careta === 'gafas'
   && call.efectos.estado().sombrero === 'copa'),
   'la careta se suma al sombrero en el lienzo');
+await A.click('#call-efectos-filtros [data-efecto="bw"]');
+await A.waitForFunction(() => call.filtroElegido === 'bw', null, { timeout: 15000 });
+await A.click('#call-efectos-ambientes [data-efecto="confeti"]');
+await A.waitForFunction(() => call.ambienteElegido === 'confeti', null, { timeout: 15000 });
+comprueba(await A.evaluate(() => call.efectos
+  && call.efectos.estado().filtro === 'bw'
+  && call.efectos.estado().ambiente === 'confeti'),
+  'el filtro y el efecto animado se suman al lienzo');
+await A.click('#call-efectos-filtros [data-efecto="normal"]');
+await A.click('#call-efectos-ambientes [data-efecto="ninguno"]');
+await A.waitForTimeout(500);
 
 // 4. Un fondo llega al otro lado: el atardecer pinta la parte de arriba morada.
 await A.click('#call-efectos-fondos [data-efecto="atardecer"]');

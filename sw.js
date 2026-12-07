@@ -1,4 +1,4 @@
-const CACHE = 'whataka-v88';
+const CACHE = 'whataka-v90';
 const ASSETS = [
   './',
   './index.html',
@@ -11,6 +11,7 @@ const ASSETS = [
   './lib/relay-url.js',
   './lib/disfraces.js',
   './lib/efectos.js',
+  './lib/seguridad.js',
   './vendor/ethers.umd.min.js',
   './manifest.webmanifest',
   './icons/mango-portada.png',

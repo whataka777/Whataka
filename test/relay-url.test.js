@@ -79,3 +79,23 @@ test('analizar distingue una dirección inservible de una válida', () => {
   assert.equal(oficial.utilizable, true);
   assert.equal(oficial.url, '');
 });
+
+test('una lista de relés acepta varias direcciones y quita repetidas', () => {
+  const opciones = { protocolo: 'https:', oficial: OFICIAL };
+  const r = relayUrl.lista(`https://a.example\nhttps://b.example, https://a.example`, opciones);
+  assert.equal(r.utilizable, true);
+  assert.deepEqual(r.urls, ['https://a.example', 'https://b.example']);
+});
+
+test('una lista con una dirección inválida no se guarda', () => {
+  const opciones = { protocolo: 'https:', oficial: OFICIAL };
+  const r = relayUrl.lista('https://a.example\nlocalhost:10000', opciones);
+  assert.equal(r.utilizable, false);
+  assert.equal(r.errores.length, 1);
+  assert.match(r.errores[0].motivo, /http|local/i);
+});
+
+test('la dirección oficial escrita a mano se conserva en la lista', () => {
+  const r = relayUrl.lista(OFICIAL, { protocolo: 'https:', oficial: OFICIAL });
+  assert.deepEqual(r.urls, [OFICIAL]);
+});

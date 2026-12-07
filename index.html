@@ -26,7 +26,7 @@
 
   <style data-stitch-css-vh="ba3ca6d9c8005ca9===
     /* =========================================================
-       Whataka · Diseño estilo WhatsApp Android en Púrpura Oscuro
+       Whataka · Diseño estilo chat Android en Púrpura Oscuro
        Paleta Obsidian Purple + Royal Violet + Acento Dorado Mango
        ========================================================= */
     :root {
@@ -897,7 +897,7 @@
     }
     .send-circle:active { transform: scale(.95); }
 
-    /* ============ BARRA DE ENTRADA ESTILO WHATSAPP ============ */
+    /* ============ BARRA DE ENTRADA ESTILO CHAT ============ */
     .icon-btn {
       background: none; border: none; color: var(--text-muted);
       font-size: 20px; width: 42px; height: 42px; border-radius: 50%;
@@ -1328,7 +1328,7 @@
     }
   ">
     /* =========================================================
-       Whataka · Diseño estilo WhatsApp Android en Púrpura Oscuro
+       Whataka · Diseño estilo chat Android en Púrpura Oscuro
        Paleta Obsidian Purple + Royal Violet + Acento Dorado Mango
        ========================================================= */
     :root {
@@ -1733,6 +1733,17 @@
       line-height: 1.45;
       margin: 12px 0;
     }
+    .diag-row {
+      display: flex; gap: 10px; align-items: flex-start;
+      padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.06);
+    }
+    .diag-row:last-of-type { border-bottom: none; }
+    .diag-row strong { display: block; font-size: 13.5px; color: var(--text-main); }
+    .diag-row p { font-size: 12.5px; color: var(--text-muted); margin: 2px 0 0; word-break: break-word; }
+    .diag-dot { width: 9px; height: 9px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; background: #8a94a6; }
+    .diag-dot.ok { background: #34c759; }
+    .diag-dot.aviso { background: #ffc107; }
+    .diag-dot.fallo { background: #ff453a; }
     .setting-item > i { font-size: 19px; color: var(--accent); width: 26px; text-align: center; flex-shrink: 0; }
     .setting-item h4 { font-size: 15.5px; color: var(--text-main); font-weight: 500; }
     .setting-item p { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
@@ -2090,6 +2101,22 @@
     }
     .encryption-banner i { font-size: 11px; }
 
+    .key-warning {
+      display: flex; gap: 10px; align-items: flex-start;
+      margin: 8px 12px 0; padding: 10px 12px; border-radius: 12px;
+      border: 1px solid rgba(255,193,7,.45); background: rgba(255,193,7,.12);
+      color: #ffe082; font-size: 12.5px;
+    }
+    .key-warning[hidden] { display: none; }
+    .key-warning > i { font-size: 16px; margin-top: 1px; }
+    .key-warning strong { display: block; font-size: 13px; color: #ffd54f; margin-bottom: 2px; }
+    .key-warning p { margin: 0; line-height: 1.4; color: #ffe8a3; }
+    .key-warning button {
+      margin-left: auto; align-self: center; flex-shrink: 0;
+      background: none; border: 1px solid rgba(255,193,7,.5); color: #ffd54f;
+      border-radius: 999px; padding: 5px 9px; font-size: 12px; cursor: pointer;
+    }
+
     .net-banner {
       display: flex; align-items: center; justify-content: center; gap: 10px;
       background-color: #7a2b2b; color: #ffe3e3;
@@ -2199,7 +2226,7 @@
     }
     .send-circle:active { transform: scale(.95); }
 
-    /* ============ BARRA DE ENTRADA ESTILO WHATSAPP ============ */
+    /* ============ BARRA DE ENTRADA ESTILO CHAT ============ */
     .icon-btn {
       background: none; border: none; color: var(--text-muted);
       font-size: 20px; width: 42px; height: 42px; border-radius: 50%;
@@ -2239,6 +2266,17 @@
       font-size: 40px; padding: 8px; line-height: 1;
     }
     .sticker-grid button:active { background: rgba(255,255,255,.1); }
+    .sticker-pack-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .pack-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 9px 0; border-bottom: 1px solid var(--divider);
+    }
+    .pack-row p { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    .pack-code {
+      background: rgba(0,0,0,.28); border-radius: 10px; padding: 10px;
+      font-size: 11px; line-height: 1.45; overflow: auto; max-height: 220px;
+      white-space: pre; color: var(--text-main);
+    }
 
     /* Menú de adjuntos (clip) */
     .attach-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; padding: 8px 0; }
@@ -2950,8 +2988,8 @@
             <div class="quantum-setting-item" id="btn-change-name">
               <div class="quantum-setting-icon"><i class="fa-regular fa-circle-user"></i></div>
               <div class="quantum-setting-content">
-                <h4>PROFILE</h4>
-                <p>View and edit your profile</p>
+                <h4>PERFIL</h4>
+                <p>Mira y edita tu perfil</p>
               </div>
             </div>
 
@@ -2959,7 +2997,7 @@
             <div class="quantum-setting-item" id="btn-security-info">
               <div class="quantum-setting-icon"><i class="fa-solid fa-shield-halved"></i></div>
               <div class="quantum-setting-content">
-                <h4>ACCOUNT</h4>
+                <h4>CUENTA</h4>
                 <p>Privacidad, seguridad, cambio de código</p>
               </div>
             </div>
@@ -2978,7 +3016,7 @@
               <div class="quantum-setting-icon"><i class="fa-regular fa-comment-dots"></i></div>
               <div class="quantum-setting-content">
                 <h4>CHATS</h4>
-                <p>Theme, wallpaper, chat history</p>
+                <p>Tema, fondo e historial</p>
               </div>
             </div>
 
@@ -2986,7 +3024,7 @@
             <div class="quantum-setting-item" id="btn-permissions">
               <div class="quantum-setting-icon"><i class="fa-regular fa-bell"></i></div>
               <div class="quantum-setting-content">
-                <h4>NOTIFICATIONS</h4>
+                <h4>AVISOS</h4>
                 <p id="avisos-estado">Comprobando avisos de llamada…</p>
               </div>
             </div>
@@ -2996,33 +3034,42 @@
               <div class="quantum-setting-icon"><i class="fa-solid fa-music"></i></div>
               <div class="quantum-setting-content">
                 <h4>TIPO DE REPIQUE</h4>
-                <p id="repique-estado">Tono actual: Clásico WhatsApp</p>
+                <p id="repique-estado">Tono actual: Clásico Whataka</p>
               </div>
             </div>
 
-            <!-- 5. DATA & STORAGE -->
+            <!-- 5. DATOS Y RED -->
             <div class="quantum-setting-item" id="btn-relay">
               <div class="quantum-setting-icon"><i class="fa-solid fa-cloud-arrow-up"></i></div>
               <div class="quantum-setting-content">
-                <h4>DATA &amp; STORAGE</h4>
-                <p>Network usage, auto-download &amp; relé (<span id="relay-display">…</span>)</p>
+                <h4>DATOS Y RED</h4>
+                <p>Red, descargas y relé (<span id="relay-display">…</span>)</p>
               </div>
             </div>
 
-            <!-- 6. HELP -->
+            <!-- 6. DIAGNÓSTICO -->
+            <div class="quantum-setting-item" id="btn-diagnostico">
+              <div class="quantum-setting-icon"><i class="fa-solid fa-stethoscope"></i></div>
+              <div class="quantum-setting-content">
+                <h4>DIAGNÓSTICO</h4>
+                <p>Relé, avisos, permisos y almacenamiento</p>
+              </div>
+            </div>
+
+            <!-- 7. AYUDA -->
             <div class="quantum-setting-item" id="btn-referidos">
               <div class="quantum-setting-icon"><i class="fa-regular fa-circle-question"></i></div>
               <div class="quantum-setting-content">
-                <h4>HELP</h4>
-                <p>Help center, contact us, terms &amp; referidos (<span id="ref-resumen">0</span>)</p>
+                <h4>AYUDA</h4>
+                <p>Ayuda, contacto, condiciones y referidos (<span id="ref-resumen">0</span>)</p>
               </div>
             </div>
 
-            <!-- 7. ABOUT -->
+            <!-- 8. ACERCA DE -->
             <div class="quantum-setting-item" id="copy-peer-btn">
               <div class="quantum-setting-icon"><i class="fa-solid fa-circle-info"></i></div>
               <div class="quantum-setting-content">
-                <h4>ABOUT</h4>
+                <h4>ACERCA DE</h4>
                 <p>Versión <span id="app-version">…</span>, legal · Peer ID: <span id="full-peer-display" class="truncate">…</span></p>
               </div>
             </div>
@@ -3031,7 +3078,7 @@
             <div class="quantum-setting-item" id="btn-walletconnect">
               <div class="quantum-setting-icon"><i class="fa-solid fa-wallet"></i></div>
               <div class="quantum-setting-content">
-                <h4>WALLET &amp; WTK</h4>
+                <h4>CARTERA Y WTK</h4>
                 <p id="wc-display">MetaMask &amp; Whataka WTK</p>
               </div>
             </div>
@@ -3039,7 +3086,7 @@
             <div class="quantum-setting-item" id="btn-deploy-token">
               <div class="quantum-setting-icon"><i class="fa-solid fa-coins"></i></div>
               <div class="quantum-setting-content">
-                <h4>DEPLOY TOKEN</h4>
+                <h4>DESPLEGAR TOKEN</h4>
                 <p>Crea tu moneda de minería en Polygon</p>
               </div>
             </div>
@@ -3099,6 +3146,15 @@
 
       <div class="encryption-banner">
         <i class="fa-solid fa-lock"></i> Los mensajes y llamadas en Whataka están cifrados de extremo a extremo mediante nodos P2P.
+      </div>
+
+      <div class="key-warning" id="key-warning" hidden>
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        <div>
+          <strong>La clave de seguridad cambió</strong>
+          <p id="key-warning-text"></p>
+        </div>
+        <button id="key-warning-verify" type="button">Verificar</button>
       </div>
 
       <div class="messages-area" id="messages-area"></div>
@@ -3210,7 +3266,7 @@
       <div class="call-actions" id="call-actions">
         <button id="call-toggle-mute" class="call-btn" title="Silenciar micrófono"><i class="fa-solid fa-microphone"></i></button>
         <button id="call-toggle-video" class="call-btn" title="Activar/desactivar cámara"><i class="fa-solid fa-video"></i></button>
-        <button id="call-efectos-btn" class="call-btn" title="Fondos y filtros" style="display:none"><i class="fa-solid fa-pencil"></i></button>
+        <button id="call-efectos-btn" class="call-btn" title="Fondos, filtros y efectos" style="display:none"><i class="fa-solid fa-pencil"></i></button>
         <button id="call-hangup" class="call-btn call-btn-danger" title="Colgar"><i class="fa-solid fa-phone-slash"></i></button>
       </div>
       <div class="call-efectos" id="call-efectos" hidden>
@@ -3226,6 +3282,8 @@
         <div class="call-efectos-fila" id="call-efectos-fondos"></div>
         <p class="call-efectos-titulo">Filtro</p>
         <div class="call-efectos-fila" id="call-efectos-filtros"></div>
+        <p class="call-efectos-titulo">Efecto animado</p>
+        <div class="call-efectos-fila" id="call-efectos-ambientes"></div>
       </div>
       <div class="call-incoming" id="call-incoming" hidden>
         <button id="call-accept" class="call-btn call-btn-accept" title="Aceptar"><i class="fa-solid fa-phone"></i></button>
@@ -3237,15 +3295,15 @@
   </div>
 
   <script src="./vendor/ethers.umd.min.js"></script>
-  <script src="./lib/niveles.js?v=88"></script>
-  <script src="./lib/referidos.js?v=88"></script>
-  <script src="./lib/donaciones.js?v=88"></script>
-  <script src="./lib/stickers.js?v=88"></script>
-  <script src="./lib/llamadas.js?v=88"></script>
-  <script src="./lib/disfraces.js?v=88"></script>
-  <script src="./lib/efectos.js?v=88"></script>
-  <script src="./lib/relay-url.js?v=88"></script>
-  <script src="./app.js?v=88"></script>
-
-
-</body></html>
+  <script src="./lib/niveles.js?v=90"></script>
+  <script src="./lib/referidos.js?v=90"></script>
+  <script src="./lib/donaciones.js?v=90"></script>
+  <script src="./lib/stickers.js?v=90"></script>
+  <script src="./lib/llamadas.js?v=90"></script>
+  <script src="./lib/disfraces.js?v=90"></script>
+  <script src="./lib/efectos.js?v=90"></script>
+  <script src="./lib/relay-url.js?v=90"></script>
+  <script src="./lib/seguridad.js?v=90"></script>
+  <script src="./app.js?v=90"></script>
+</body>
+</html>

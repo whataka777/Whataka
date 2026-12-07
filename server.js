@@ -17,9 +17,15 @@ const donaciones = require('./lib/donaciones');
 const referidos = require('./lib/referidos');
 const push = require('./lib/push');
 const buzon = require('./lib/buzon');
+const persistencia = require('./lib/persistencia');
+const metricas = require('./lib/metricas');
 
 const PORT = Number(process.env.PORT) || 10000;
 const MAX_FRAME = 512 * 1024;
+// Un Peer ID es el hash de la clave de identidad. Si esta comprobación está
+// activa, nadie puede presentarse con el código de otra persona. Se puede
+// desactivar solo para pruebas antiguas con REQUIRE_IDENTITY=0.
+const REQUIRE_IDENTITY = process.env.REQUIRE_IDENTITY !== '0';
 
 // Configuración de minería on-chain. Si falta la clave del firmante o la
 // dirección del contrato, el relé sigue funcionando (chat y presencia), pero
@@ -212,13 +218,156 @@ function validatePeerId(id) {
   return typeof id === 'string' && /^wt1[1-9A-HJ-NP-Za-km-z]{20,60}$/.test(id);
 }
 
+// La clave ECDH que llega en `hello` tiene que ser un punto P-256 sin comprimir
+// (65 bytes, empieza por 0x04). Así el relé no reenvía claves basura que luego
+// rompen el cifrado en el otro móvil.
+function rechazarIdentidad(socket, motivo) {
+  metricas.inc('identity_rejected_total');
+  socket.close(1008, motivo);
+}
+
+function validateAgreePub(pub) {
+  if (typeof pub !== 'string') return false;
+  let raw;
+  try {
+    raw = Buffer.from(pub, 'base64');
+  } catch {
+    return false;
+  }
+  if (raw.length !== 65 || raw[0] !== 0x04) return false;
+  try {
+    const ecdh = crypto.createECDH('prime256v1');
+    ecdh.setPublicKey(raw);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// ── Persistencia ────────────────────────────────────────────────────────────
+// El estado sobrevive a un reinicio si DATA_DIR apunta a un volumen que no se
+// borre. En Render free el disco es efímero; en un relé propio, el volumen de
+// Docker o el disco persistente de Render sí lo conservan.
+function serializarMining(entry) {
+  const claimed = entry.claimed || {};
+  return {
+    relay: entry.relay.toString(),
+    call: entry.call.toString(),
+    uptimeMs: Number(entry.uptimeMs) || 0,
+    claimed: {
+      relay: (claimed.relay || 0n).toString(),
+      uptime: (claimed.uptime || 0n).toString(),
+      call: (claimed.call || 0n).toString(),
+    },
+    claimCount: Number(entry.claimCount) || 0,
+    lastClaimAt: Number(entry.lastClaimAt) || 0,
+  };
+}
+
+function estadoParaGuardar() {
+  return {
+    directorio: Object.fromEntries(directorio),
+    ledger: Object.fromEntries(ledger),
+    wallets: Object.fromEntries(wallets),
+    referrals: Object.fromEntries(referrals),
+    mining: Object.fromEntries([...mining].map(([id, e]) => [id, serializarMining(e)])),
+    push: push.exportar(),
+  };
+}
+
+function cargarEstadoPersistido() {
+  const estado = persistencia.cargar();
+  if (!estado) return;
+  const big = (valor) => {
+    try {
+      return BigInt(valor);
+    } catch {
+      return 0n;
+    }
+  };
+  for (const [id, p] of Object.entries(estado.directorio || {})) {
+    if (!validatePeerId(id) || !p || typeof p !== 'object') continue;
+    directorio.set(id, {
+      name: typeof p.name === 'string' ? p.name.slice(0, 40) : '',
+      agreePub: typeof p.agreePub === 'string' ? p.agreePub : null,
+      signPub: typeof p.signPub === 'string' ? p.signPub : null,
+      at: Number(p.at) || Date.now(),
+    });
+  }
+  for (const [id, e] of Object.entries(estado.ledger || {})) {
+    if (validatePeerId(id) && e && typeof e === 'object') ledger.set(id, e);
+  }
+  for (const [id, e] of Object.entries(estado.wallets || {})) {
+    if (validatePeerId(id) && e && typeof e === 'object') wallets.set(id, e);
+  }
+  for (const [id, e] of Object.entries(estado.referrals || {})) {
+    if (validatePeerId(id) && e && typeof e === 'object') referrals.set(id, e);
+  }
+  for (const [id, e] of Object.entries(estado.mining || {})) {
+    if (!validatePeerId(id) || !e || typeof e !== 'object') continue;
+    const claimed = e.claimed || {};
+    mining.set(id, {
+      relay: big(e.relay),
+      call: big(e.call),
+      uptimeMs: Number(e.uptimeMs) || 0,
+      sessionStart: 0,
+      claimed: {
+        relay: big(claimed.relay),
+        uptime: big(claimed.uptime),
+        call: big(claimed.call),
+      },
+      claimCount: Number(e.claimCount) || 0,
+      lastClaimAt: Number(e.lastClaimAt) || 0,
+    });
+  }
+  if (estado.push) push.importar(estado.push);
+  console.log(`Estado persistido cargado: ${directorio.size} contactos, ${ledger.size} reportes, ${mining.size} mineros`);
+}
+
+cargarEstadoPersistido();
+persistencia.programar(estadoParaGuardar, 1000);
+
+function extraMetricas() {
+  return {
+    peers: peers.size,
+    directorio: directorio.size,
+    buzonMensajes: buzon.total(),
+    pushSuscripciones: push.total(),
+    persistencia: persistencia.info().existe,
+  };
+}
+
 // ── Rutas HTTP ───────────────────────────────────────────────────────────────
+app.get('/metrics', (req, res) => {
+  const token = (process.env.METRICS_TOKEN || '').trim();
+  if (token) {
+    const auth = String(req.headers.authorization || '');
+    const provided = auth.startsWith('Bearer ') ? auth.slice(7) : String(req.query.token || '');
+    if (provided !== token) return res.status(401).json({ error: 'no autorizado' });
+  }
+  res.type('text/plain; version=0.0.4; charset=utf-8').send(metricas.render(extraMetricas()));
+});
+
+app.get('/api/status', (req, res) => {
+  res.json({
+    ok: true,
+    service: 'whataka-relay',
+    ...extraMetricas(),
+    ledger: ledger.size,
+    wallets: wallets.size,
+    referrals: referrals.size,
+    mining: mining.size,
+    metricas: metricas.snapshot(),
+  });
+});
+
 app.get('/health', (req, res) => {
   res.json({
     ok: true,
     service: 'whataka-relay',
     peers: peers.size,
     repiques: push.repiquesActivos(),
+    persistencia: persistencia.info().existe,
     uptimeSeconds: Math.floor((Date.now() - startedAt) / 1000),
     time: new Date().toISOString(),
   });
@@ -304,6 +453,8 @@ app.post('/api/mining/report', (req, res) => {
   entry.reports += 1;
   entry.lastReportAt = new Date().toISOString();
   ledger.set(peerId, entry);
+  metricas.inc('mining_reports_total');
+  persistencia.programar(estadoParaGuardar);
 
   res.json({ ok: true, score, reward, total: entry });
 });
@@ -378,6 +529,8 @@ app.post('/api/wallets', async (req, res) => {
     registeredAt: new Date().toISOString(),
   };
   wallets.set(peerId, entry);
+  metricas.inc('wallets_registered_total');
+  persistencia.programar(estadoParaGuardar);
   res.json({ ok: true, wallet: entry });
 });
 
@@ -454,6 +607,8 @@ app.post('/api/referrals', (req, res) => {
 
   const entry = { padrino, at: new Date().toISOString() };
   referrals.set(invitado, entry);
+  metricas.inc('referrals_total');
+  persistencia.programar(estadoParaGuardar);
 
   const count = invitadosDe(padrino).length;
   res.json({
@@ -581,6 +736,8 @@ app.post('/api/mining/voucher', (req, res) => {
   entry.claimed.call += units.call;
   entry.claimCount = claimCount;
   entry.lastClaimAt = now;
+  metricas.inc('mining_claims_total');
+  persistencia.programar(estadoParaGuardar);
 
   res.json({
     ok: true,
@@ -635,12 +792,14 @@ app.post('/api/push/subscribe', (req, res) => {
   if (!push.suscribir(String(peerId), subscription)) {
     return res.status(400).json({ error: 'suscripción inválida' });
   }
+  persistencia.programar(estadoParaGuardar);
   res.json({ ok: true, avisos: push.cuantas(String(peerId)) });
 });
 
 app.post('/api/push/unsubscribe', (req, res) => {
   const { peerId, endpoint } = req.body || {};
   push.desuscribir(String(peerId || ''), endpoint ? String(endpoint) : null);
+  persistencia.programar(estadoParaGuardar);
   res.json({ ok: true });
 });
 
@@ -651,6 +810,7 @@ app.post('/api/push/unsubscribe', (req, res) => {
 const PUBLIC_FILES = new Set([
   '/', '/index.html', '/app.js', '/sw.js', '/manifest.webmanifest',
   '/deploy.html', '/contract-artifact.js', '/recuperar.html', '/manual.html',
+  '/docs/ejemplo-pack-stickers.json',
 ]);
 const PUBLIC_DIRS = ['/vendor/', '/icons/', '/lib/'];
 app.use((req, res, next) => {
@@ -691,6 +851,7 @@ function dropPeer(socket) {
 }
 
 wss.on('connection', (socket) => {
+  metricas.inc('websocket_connections_total');
   socket.isAlive = true;
   socket.on('pong', () => { socket.isAlive = true; });
 
@@ -705,9 +866,24 @@ wss.on('connection', (socket) => {
     switch (msg.t) {
       case 'hello': {
         if (!validatePeerId(msg.id)) {
-          socket.close(1008, 'peerId inválido');
+          rechazarIdentidad(socket, 'peerId inválido');
           return;
         }
+        if (REQUIRE_IDENTITY) {
+          if (typeof msg.signPub !== 'string' || !msg.signPub) {
+            rechazarIdentidad(socket, 'falta signPub');
+            return;
+          }
+          if (peerIdDeSignPub(msg.signPub) !== msg.id) {
+            rechazarIdentidad(socket, 'el Peer ID no corresponde a signPub');
+            return;
+          }
+          if (!validateAgreePub(msg.agreePub)) {
+            rechazarIdentidad(socket, 'agreePub inválida');
+            return;
+          }
+        }
+        metricas.inc('hellos_total');
         socket.peerId = msg.id;
         const peer = peers.get(msg.id) || {
           id: msg.id,
@@ -732,6 +908,7 @@ wss.on('connection', (socket) => {
           signPub: peer.signPub || null,
           at: Date.now(),
         });
+        persistencia.programar(estadoParaGuardar);
         sendPresence();
         // Llamadas que entraron mientras la app estaba cerrada.
         for (const pendiente of push.tomarPendientes(msg.id)) {
@@ -771,6 +948,7 @@ wss.on('connection', (socket) => {
         if (!target || !target.sockets.size) {
           // El móvil no está: se guarda y se avisa al dueño por push.
           const guardado = buzon.guardar(destino, sobre);
+          metricas.inc(guardado ? 'messages_queued_total' : 'messages_undelivered_total');
           socket.send(JSON.stringify({ t: guardado ? 'queued' : 'undelivered', to: destino, id }));
           if (guardado) {
             const emisor = peers.get(socket.peerId) || {};
@@ -787,6 +965,7 @@ wss.on('connection', (socket) => {
           if (s.readyState === 1) s.send(envelope);
         }
         miningEntry(socket.peerId).relay += 1n;
+        metricas.inc('messages_relayed_total');
         break;
       }
       // Señalización de llamadas WebRTC. El relé NO ve el audio ni el vídeo
@@ -805,6 +984,8 @@ wss.on('connection', (socket) => {
           video: !!msg.video,
           payload: msg.payload && typeof msg.payload === 'object' ? msg.payload : null,
         };
+        metricas.inc('calls_signaled_total');
+        if (kind === 'offer') metricas.inc('calls_started_total');
 
         // El móvil confirma que tiene la llamada en pantalla: se deja de
         // repicar. Sin esta confirmación, una pestaña congelada no sonaría.
@@ -890,6 +1071,7 @@ wss.on('connection', (socket) => {
       case 'ack': {
         if (!socket.peerId) return;
         const quitados = buzon.acusar(socket.peerId, msg.ids);
+        metricas.inc('messages_acknowledged_total', quitados.length);
         for (const sobre of quitados) {
           const emisor = peers.get(sobre.from);
           if (!emisor) continue;
@@ -922,12 +1104,17 @@ const heartbeat = setInterval(() => {
 }, 30000);
 wss.on('close', () => clearInterval(heartbeat));
 
+const guardadoPeriodico = setInterval(() => persistencia.programar(estadoParaGuardar), 5000);
+guardadoPeriodico.unref();
+
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`Whataka relay escuchando en http://0.0.0.0:${PORT}`);
 });
 
 function shutdown() {
+  persistencia.guardarAhora();
   clearInterval(heartbeat);
+  clearInterval(guardadoPeriodico);
   wss.close();
   server.close(() => process.exit(0));
   setTimeout(() => process.exit(0), 5000).unref();

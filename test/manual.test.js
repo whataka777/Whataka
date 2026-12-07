@@ -10,12 +10,12 @@ const indice = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8')
 const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
 const server = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
 
-test('el manual está en español y tiene las catorce secciones', () => {
+test('el manual está en español y tiene las diecisiete secciones', () => {
   assert.match(manual, /<html lang="es">/);
   const secciones = [
-    'que-es', 'cuenta', 'primeros', 'contactos', 'llamadas', 'mineria',
-    'cartera', 'donaciones', 'cambio', 'niveles', 'seguridad', 'problemas', 'glosario',
-    'futuro',
+    'que-es', 'cuenta', 'primeros', 'contactos', 'packs', 'llamadas', 'efectos',
+    'mineria', 'cartera', 'donaciones', 'cambio', 'niveles', 'seguridad', 'problemas',
+    'reles', 'glosario', 'futuro',
   ];
   for (const id of secciones) {
     assert.match(manual, new RegExp(`id="${id}"`), `falta la sección ${id}`);
@@ -36,6 +36,19 @@ test('el manual está ilustrado', () => {
   assert.ok(figuras.length >= 5, `solo hay ${figuras.length} ilustraciones`);
   for (const svg of manual.match(/aria-label="[^"]+"/g) || []) {
     assert.ok(svg.length > 12, 'cada ilustración necesita descripción para lectores de pantalla');
+  }
+});
+
+test('los ajustes ofrecen el diagnóstico', () => {
+  assert.match(indice, /id="btn-diagnostico"/);
+  assert.match(app, /async function showDiagnostico/);
+  assert.match(manual, /Ajustes → DIAGNÓSTICO/);
+});
+
+test('el proyecto no usa la marca de otra app', () => {
+  for (const archivo of ['index.html', 'app.js', 'manual.html', 'README.md', 'AGENTS.md']) {
+    const texto = fs.readFileSync(path.join(__dirname, '..', archivo), 'utf8');
+    assert.doesNotMatch(texto, /whatsapp/i, `${archivo} menciona WhatsApp`);
   }
 });
 

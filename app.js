@@ -29,6 +29,8 @@ const STORE = {
   messages: 'whataka.messages',
   status: 'whataka.status',
   relay: 'whataka.relay',
+  relays: 'whataka.relays',
+  relayOficialRespaldo: 'whataka.relayOficialRespaldo',
   avatar: 'whataka.avatar',
   wallet: 'whataka.wallet',
   directKey: 'whataka.directKey',
@@ -39,6 +41,7 @@ const STORE = {
   padrinoHecho: 'whataka.padrinoHecho',
   invitados: 'whataka.invitados',
   refPuntos: 'whataka.refPuntos',
+  stickerPacks: 'whataka.stickerPacks',
   repique: 'whataka.repique',
 };
 
@@ -68,7 +71,9 @@ if (refParam && /^wt1[1-9A-HJ-NP-Za-km-z]{20,60}$/.test(refParam)) {
 // la barra de direcciones para que el ajuste "Nodo relé" pueda cambiarlo.
 const relayParam = params.get('relay');
 if (relayParam) {
-  localStorage.setItem(STORE.relay, JSON.stringify(relayParam.replace(/\/+$/, '')));
+  const limpio = relayParam.replace(/\/+$/, '');
+  localStorage.setItem(STORE.relay, JSON.stringify(limpio));
+  localStorage.setItem(STORE.relays, JSON.stringify([limpio]));
   params.delete('relay');
   const qs = params.toString();
   history.replaceState(null, '', location.pathname + (qs ? `?${qs}` : ''));
@@ -77,6 +82,10 @@ if (relayParam) {
 const RELAY_URL = window.WhaTakaRelayUrl || {
   normalizar: () => '',
   analizar: () => ({ utilizable: false, url: '', motivo: 'Recarga la app: falta el módulo de configuración del relé' }),
+};
+const SEGURIDAD = window.WhaTakaSeguridad || {
+  numeroSeguridad: async () => '',
+  cambioDeClave: () => false,
 };
 const RELAY_OFICIAL = DEFAULT_RELAY;
 // En local (desarrollo) sí tiene sentido apuntar a localhost; en el móvil no.
@@ -92,8 +101,33 @@ else if (relayGuardado && relayAjustado !== String(relayGuardado).replace(/\/+$/
   writeStore(STORE.relay, relayAjustado);
 }
 
-let RELAY_HTTP = (relayAjustado || RELAY_OFICIAL).replace(/\/+$/, '');
+// Lista de relés: el primero es el principal y los demás son respaldos. Si el
+// usuario no configuró ninguno, se usa el oficial. El oficial puede quedar como
+// último respaldo o no, según el ajuste del formulario.
+const relaysGuardados = readStore(STORE.relays, []);
+const listaGuardada = Array.isArray(relaysGuardados) ? relaysGuardados : [];
+const relaysAjustados = listaGuardada.map((u) => {
+  const n = RELAY_URL.normalizar(u, OPCIONES_RELAY);
+  if (n) return n;
+  return String(u || '').replace(/\/+$/, '') === RELAY_OFICIAL ? RELAY_OFICIAL : '';
+}).filter((u) => u && u !== RELAY_OFICIAL);
+const propios = [...new Set([relayAjustado, ...relaysAjustados].filter((u) => u && u !== RELAY_OFICIAL))];
+const oficialRespaldo = readStore(STORE.relayOficialRespaldo, true) !== false;
+let RELAYS = propios.length
+  ? [...new Set(oficialRespaldo ? [...propios, RELAY_OFICIAL] : propios)]
+  : [RELAY_OFICIAL];
+let relayIndex = 0;
+let RELAY_HTTP = RELAYS[relayIndex].replace(/\/+$/, '');
 let RELAY_WS = RELAY_HTTP.replace(/^http/, 'ws');
+
+function usarRelay(indice) {
+  if (!RELAYS.length) RELAYS = [RELAY_OFICIAL];
+  relayIndex = ((indice % RELAYS.length) + RELAYS.length) % RELAYS.length;
+  RELAY_HTTP = RELAYS[relayIndex].replace(/\/+$/, '');
+  RELAY_WS = RELAY_HTTP.replace(/^http/, 'ws');
+  const display = document.querySelector('#relay-display');
+  if (display) display.textContent = RELAY_HTTP;
+}
 
 const E2E_INFO = 'whataka-e2e-v1';
 
@@ -182,7 +216,7 @@ function timeLabel(ts) {
   return `${d.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' })} ${hhmm}`;
 }
 
-// Etiqueta de fecha estilo WhatsApp para los separadores del chat.
+// Etiqueta de fecha estilo chat para los separadores del chat.
 function dayLabel(ts) {
   const d = new Date(ts);
   const today = new Date();
@@ -368,7 +402,12 @@ const state = {
   wallet: null,
   miningConfig: null,
   wcProvider: null,
+  stickerPacks: readStore(STORE.stickerPacks, []),
 };
+
+if (window.WhaTakaStickers) {
+  window.WhaTakaStickers.cargarPacks(Array.isArray(state.stickerPacks) ? state.stickerPacks : []);
+}
 
 // ─────────────────────────────────────────────────────────────
 // Web3 (MetaMask, Brave Wallet u otra wallet inyectada)
@@ -916,7 +955,7 @@ function desbloquearAudio() {
   window.addEventListener(ev, desbloquearAudio, { once: true, passive: true }));
 
 const REPIQUE_CATALOGO = {
-  clasico: { nombre: 'Clásico WhatsApp', desc: 'Doble tono melódico cálido', vibrate: [500, 300, 500, 300, 500] },
+  clasico: { nombre: 'Clásico Whataka', desc: 'Doble tono melódico cálido', vibrate: [500, 300, 500, 300, 500] },
   mango: { nombre: 'Mango Whataka', desc: 'Arpegio tropical brillante', vibrate: [250, 120, 250, 120, 600] },
   telefono: { nombre: 'Teléfono antiguo', desc: 'Timbre metálico doble', vibrate: [800, 300, 800, 300] },
   marimba: { nombre: 'Marimba', desc: 'Notas suaves pentatónicas', vibrate: [200, 150, 200, 150, 400] },
@@ -1185,7 +1224,8 @@ function renderChats() {
       const last = msgs[msgs.length - 1];
       const peer = state.peers[id] || {};
       const name = peer.name || `Peer ${shortPeer(id, 8, 4)}`;
-      return { id, name, last, photo: peer.photo };
+      const alerta = Boolean(peer.keyCambiada && peer.claveVerificada !== peer.agreePub);
+      return { id, name, last, photo: peer.photo, alerta };
     })
     .filter((r) => !filter || r.name.toLowerCase().includes(filter) || r.id.toLowerCase().includes(filter))
     .sort((a, b) => (b.last?.ts || 0) - (a.last?.ts || 0));
@@ -1211,7 +1251,7 @@ function renderChats() {
       </div>
       <div class="chat-meta">
         <div class="chat-top">
-          <h4>${escapeHtml(r.name)}</h4>
+          <h4>${escapeHtml(r.name)}${r.alerta ? ' <i class="fa-solid fa-triangle-exclamation" title="La clave de seguridad cambió" style="color:#ffc107;font-size:12px"></i>' : ''}</h4>
           <span class="time">${r.last ? timeLabel(r.last.ts) : ''}</span>
         </div>
         <p class="last-msg">${r.last ? escapeHtml((r.last.from === state.identity.peerId ? '' : '') + r.last.text) : 'Sin mensajes todavía'}</p>
@@ -2089,20 +2129,147 @@ function posicionesSpark(n) {
   });
 }
 
-// Pinta un sticker. Si `data` es un id del catálogo, sale animado; si no
-// (mensajes antiguos con un emoji suelto), se muestra tal cual.
+// Pinta un sticker. Los mensajes nuevos llevan el emoji y la animación dentro
+// del propio sobre, así el receptor lo ve aunque no tenga el pack importado.
+// Los mensajes antiguos solo traen un id del catálogo.
 function renderSticker(data) {
   const api = window.WhaTakaStickers;
-  const st = api && api.porId(data);
-  if (!st) return `<span class="bubble-sticker">${escapeHtml(data)}</span>`;
+  let st = null;
+  if (data && typeof data === 'object') {
+    const emoji = typeof data.emoji === 'string' ? data.emoji.slice(0, 16) : '';
+    if (emoji) {
+      const anim = typeof data.anim === 'string' && /^st-[a-z0-9-]{1,24}$/.test(data.anim) ? data.anim : 'st-pop';
+      st = {
+        emoji,
+        anim,
+        spark: Array.isArray(data.spark) ? data.spark.filter((e) => typeof e === 'string').slice(0, 8) : [],
+      };
+    } else if (data.id) {
+      st = api && api.porId(data.id);
+    }
+  } else {
+    st = api && api.porId(data);
+  }
+  if (!st) return `<span class="bubble-sticker">${escapeHtml(typeof data === 'string' ? data : '🎨')}</span>`;
   const sparks = (st.spark || []).map((e, i, arr) => {
     const p = posicionesSpark(arr.length)[i];
-    return `<span class="st-spark" style="--dx:${p.dx}px; --dy:${p.dy}px">${e}</span>`;
+    return `<span class="st-spark" style="--dx:${p.dx}px; --dy:${p.dy}px">${escapeHtml(e)}</span>`;
   }).join('');
   return `<span class="st-wrap ${st.anim}">
       ${sparks}
-      <span class="st-base">${st.emoji}</span>
+      <span class="st-base">${escapeHtml(st.emoji)}</span>
     </span>`;
+}
+
+function refrescarStickers() {
+  const modal = document.getElementById('modal-body');
+  if (modal && modal.querySelector('.pick-sticker')) {
+    elegirSticker();
+    return;
+  }
+  const panel = document.getElementById('emoji-panel');
+  if (panel && panel.classList.contains('open')) renderEmojiBody('stickers');
+}
+
+function guardarPacksSticker(lista) {
+  state.stickerPacks = lista;
+  writeStore(STORE.stickerPacks, lista);
+  if (window.WhaTakaStickers) window.WhaTakaStickers.cargarPacks(lista);
+}
+
+function importarPackSticker(file) {
+  if (!file) return;
+  if (file.size > 64 * 1024) {
+    toast('El pack ocupa demasiado (máximo 64 KB)');
+    return;
+  }
+  const lector = new FileReader();
+  lector.onload = () => {
+    let pack;
+    try {
+      pack = JSON.parse(String(lector.result || ''));
+    } catch {
+      toast('El archivo no es JSON válido');
+      return;
+    }
+    const api = window.WhaTakaStickers;
+    const resultado = api && typeof api.validarPack === 'function' ? api.validarPack(pack) : null;
+    if (!resultado || !resultado.ok) {
+      toast((resultado && resultado.error) || 'Pack no válido');
+      return;
+    }
+    const actuales = Array.isArray(state.stickerPacks) ? state.stickerPacks : [];
+    const sinDuplicado = actuales.filter((p) => p && p.id !== resultado.guardable.id);
+    if (sinDuplicado.length >= 20) {
+      toast('Ya tienes 20 packs importados');
+      return;
+    }
+    guardarPacksSticker([...sinDuplicado, resultado.guardable]);
+    toast(`Pack «${resultado.guardable.nombre}» importado`);
+    refrescarStickers();
+  };
+  lector.onerror = () => toast('No se pudo leer el archivo');
+  lector.readAsText(file);
+}
+
+function gestionarPacksSticker() {
+  const api = window.WhaTakaStickers;
+  const packs = (api && typeof api.packs === 'function' && api.packs()) || [];
+  if (!packs.length) {
+    toast('No tienes packs importados');
+    return;
+  }
+  openModal('Packs importados', `
+    <p class="hint-text">Estos packs viven solo en este teléfono. Para usarlos en otro, expórtalos y vuelve a importarlos.</p>
+    ${packs.map((p) => `
+      <div class="pack-row">
+        <div><strong>${escapeHtml(p.emoji)} ${escapeHtml(p.nombre)}</strong><p>${p.count} stickers</p></div>
+        <button class="ghost-btn" data-pack="${escapeHtml(p.id)}">Quitar</button>
+      </div>`).join('')}
+    <div class="modal-btn-row"><button class="primary-btn" id="packs-close">Cerrar</button></div>`);
+  $('#packs-close').addEventListener('click', closeModal);
+  document.querySelectorAll('#modal-body [data-pack]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const actuales = (Array.isArray(state.stickerPacks) ? state.stickerPacks : [])
+        .filter((p) => p && p.id !== btn.dataset.pack);
+      guardarPacksSticker(actuales);
+      toast('Pack quitado');
+      refrescarStickers();
+      gestionarPacksSticker();
+    });
+  });
+}
+
+function mostrarFormatoSticker() {
+  const api = window.WhaTakaStickers;
+  const ejemplo = {
+    formato: api ? api.FORMATO_PACK : 'WHATAKA-STICKERS-1',
+    id: 'mi-pack',
+    nombre: 'Mi pack',
+    emoji: '🎨',
+    stickers: [
+      { id: 'hola', label: 'Hola', emoji: '👋', anim: 'st-wave', spark: ['✨'] },
+      { id: 'amor', label: 'Amor', emoji: '💜', spark: ['💜', '✨'] },
+    ],
+  };
+  const animaciones = api && api.ANIMACIONES ? Array.from(api.ANIMACIONES).join(', ') : 'st-pop, st-wave, st-bounce';
+  openModal('Formato de pack de Whataka', `
+    <p>Un pack es un archivo <strong>.json</strong> con este formato. Puedes importarlo desde el selector de stickers.</p>
+    <pre class="pack-code">${escapeHtml(JSON.stringify(ejemplo, null, 2))}</pre>
+    <p class="hint-text">Máximo 20 packs, 40 stickers por pack y 64 KB. Animaciones: ${escapeHtml(animaciones)}.</p>
+    <div class="modal-btn-row">
+      <button class="ghost-btn" id="pack-copy">Copiar ejemplo</button>
+      <button class="primary-btn" id="pack-close">Cerrar</button>
+    </div>`);
+  $('#pack-close').addEventListener('click', closeModal);
+  $('#pack-copy').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(ejemplo, null, 2));
+      toast('Ejemplo copiado');
+    } catch {
+      toast('No se pudo copiar');
+    }
+  });
 }
 
 // Muestra el selector de stickers (reutiliza el modal) y, al elegir uno,
@@ -2110,18 +2277,25 @@ function renderSticker(data) {
 function elegirSticker(intro) {
   const api = window.WhaTakaStickers;
   if (!api) return;
+  const packs = typeof api.packs === 'function' ? api.packs() : [];
   const secciones = api.porCategorias().map((c) => `
     <div style="margin-bottom:10px">
-      <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:6px">${c.emoji} ${c.nombre}</div>
+      <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:6px">${escapeHtml(c.emoji)} ${escapeHtml(c.nombre)}</div>
       <div class="sticker-grid">
-        ${c.stickers.map((s) => `<button class="pick-sticker" data-id="${s.id}" title="${escapeHtml(s.label)}">${s.emoji}</button>`).join('')}
+        ${c.stickers.map((s) => `<button class="pick-sticker" data-id="${escapeHtml(s.id)}" title="${escapeHtml(s.label)}">${escapeHtml(s.emoji)}</button>`).join('')}
       </div>
     </div>`).join('');
   openModal('Elige un sticker', `
     <p style="font-size:12.5px;color:var(--text-muted);margin-bottom:10px">
       ${intro || 'Toca uno para enviarlo al chat abierto.'}
     </p>
-    ${secciones}`);
+    ${secciones}
+    <div class="sticker-pack-actions">
+      <button class="ghost-btn" id="sticker-import"><i class="fa-solid fa-file-import"></i> Importar pack</button>
+      ${packs.length ? '<button class="ghost-btn" id="sticker-manage"><i class="fa-solid fa-box-open"></i> Mis packs</button>' : ''}
+      <button class="ghost-btn" id="sticker-format"><i class="fa-solid fa-circle-info"></i> Formato</button>
+    </div>
+    <input type="file" id="sticker-pack-file" accept=".json,application/json" hidden>`);
   document.querySelectorAll('#modal-body .pick-sticker').forEach((b) => {
     b.addEventListener('click', () => {
       if (!state.activePeer) {
@@ -2133,6 +2307,14 @@ function elegirSticker(intro) {
       toast('Sticker enviado 🎉');
     });
   });
+  $('#sticker-import').addEventListener('click', () => $('#sticker-pack-file').click());
+  $('#sticker-pack-file').addEventListener('change', (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (file) importarPackSticker(file);
+  });
+  const manage = $('#sticker-manage');
+  if (manage) manage.addEventListener('click', gestionarPacksSticker);
+  $('#sticker-format').addEventListener('click', mostrarFormatoSticker);
 }
 
 // Café ☕: un solo toque. Abre el pago de $1 en PayPal y, a la vez, el selector
@@ -2160,14 +2342,22 @@ function pintaAvisoRelay() {
   }
   const texto = $('#net-banner-text');
   const fix = $('#net-fix');
-  const personalizado = Boolean(readStore(STORE.relay, ''));
+  const guardados = readStore(STORE.relays, []);
+  const relayGuardado = readStore(STORE.relay, '');
+  const personalizado = RELAYS.length > 1 || Boolean(relayGuardado && relayGuardado !== RELAY_OFICIAL) || (Array.isArray(guardados) && guardados.length > 0);
   banner.hidden = false;
   if (texto) {
-    texto.textContent = state.relayIntentos >= 2
-      ? (personalizado
-        ? 'No se puede conectar con el relé configurado. Las llamadas y mensajes no funcionarán.'
-        : 'No se puede conectar con el relé. Reintentando… (el servidor gratuito puede tardar hasta un minuto en despertar)')
-      : 'Conectando con el relé…';
+    if (state.relayIntentos >= 2) {
+      texto.textContent = RELAYS.length > 1
+        ? `No se puede conectar con ${RELAY_HTTP}. Probando otro relé de respaldo…`
+        : (personalizado
+          ? 'No se puede conectar con el relé configurado. Las llamadas y mensajes no funcionarán.'
+          : 'No se puede conectar con el relé. Reintentando… (el servidor gratuito puede tardar hasta un minuto en despertar)');
+    } else if (RELAYS.length > 1 && relayIndex > 0) {
+      texto.textContent = `Conectando con el relé de respaldo ${RELAY_HTTP}…`;
+    } else {
+      texto.textContent = 'Conectando con el relé…';
+    }
   }
   if (fix) fix.hidden = !(personalizado && state.relayIntentos >= 2);
 }
@@ -2178,6 +2368,8 @@ function pintaAvisoRelay() {
 async function adoptarRelayPropio() {
   // Se consulta el valor actual: ?relay= ya se guardó antes de llegar aquí.
   if (readStore(STORE.relay, '')) return;
+  const guardados = readStore(STORE.relays, []);
+  if (Array.isArray(guardados) && guardados.length) return;
   if (location.protocol !== 'https:' && location.protocol !== 'http:') return;
   const origen = location.origin;
   if (!origen || origen === RELAY_HTTP) return;
@@ -2189,8 +2381,8 @@ async function adoptarRelayPropio() {
     if (!res.ok) return;
     const data = await res.json();
     if (!data || data.service !== 'whataka-relay') return;
-    RELAY_HTTP = origen;
-    RELAY_WS = origen.replace(/^http/, 'ws');
+    RELAYS = [origen];
+    usarRelay(0);
   } catch {}
 }
 
@@ -2199,10 +2391,11 @@ let latidoTimer = null;
 
 // Espera progresiva: 1, 2, 4, 8… hasta 30 s. Reintentar cada 4 s fijos castiga
 // al servidor cuando se cae y no ayuda a reconectar antes.
-function programaReconexion() {
+function programaReconexion(ms) {
   if (reconexionTimer) return;
   const escalon = Math.min(state.relayIntentos, 5);
-  const espera = Math.min(1000 * 2 ** escalon, 30000) + Math.random() * 400;
+  const base = typeof ms === 'number' ? ms : Math.min(1000 * 2 ** escalon, 30000);
+  const espera = base + Math.random() * 400;
   reconexionTimer = setTimeout(() => {
     reconexionTimer = null;
     connect();
@@ -2242,6 +2435,7 @@ document.addEventListener('visibilitychange', () => {
 
 function connect() {
   if (state.socket && state.socket.readyState <= WebSocket.OPEN) return;
+  usarRelay(relayIndex);
   let socket;
   try {
     socket = new WebSocket(`${RELAY_WS}/relay`);
@@ -2284,6 +2478,16 @@ function connect() {
     state.online.clear();
     state.relayIntentos += 1;
     paraLatido();
+    if (RELAYS.length > 1) {
+      const vuelta = Math.floor((state.relayIntentos - 1) / RELAYS.length);
+      usarRelay(relayIndex + 1);
+      pintaAvisoRelay();
+      renderMining();
+      renderStatus();
+      renderChats();
+      programaReconexion(Math.min(800 * 2 ** Math.min(vuelta, 5), 30000));
+      return;
+    }
     pintaAvisoRelay();
     renderMining();
     renderStatus();
@@ -2386,6 +2590,11 @@ function rememberPeer(id, name, agreePub, photo) {
   const peer = state.peers[id] || {};
   peer.name = name || peer.name || `Peer ${shortPeer(id, 8, 4)}`;
   if (agreePub) {
+    const anterior = peer.agreePub || state.keyCache[id];
+    if (SEGURIDAD.cambioDeClave(anterior, agreePub, peer.claveVerificada)) {
+      peer.keyCambiada = Date.now();
+      peer.claveAnterior = anterior;
+    }
     peer.agreePub = agreePub;
     state.keyCache[id] = agreePub;
   }
@@ -2461,7 +2670,14 @@ async function dispatchEntry(peerId, entry) {
 async function sendAttachment(kind, data, caption) {
   const peerId = state.activePeer;
   if (!peerId) return;
-  const entry = { from: state.identity.peerId, ts: Date.now(), kind, data, caption: caption || '' };
+  let contenido = data;
+  if (kind === 'sticker' && typeof data === 'string') {
+    const st = window.WhaTakaStickers && window.WhaTakaStickers.porId(data);
+    if (st) {
+      contenido = { id: st.id, emoji: st.emoji, label: st.label, anim: st.anim, spark: st.spark || [] };
+    }
+  }
+  const entry = { from: state.identity.peerId, ts: Date.now(), kind, data: contenido, caption: caption || '' };
   await dispatchEntry(peerId, entry);
 }
 
@@ -2535,11 +2751,29 @@ function renderEmojiBody(kind) {
   if (kind === 'stickers') {
     const api = window.WhaTakaStickers;
     const items = api ? api.todos() : [];
-    body.className = 'sticker-grid';
-    body.innerHTML = items.map((s) => `<button data-sid="${s.id}" title="${escapeHtml(s.label)}">${s.emoji}</button>`).join('');
-    body.querySelectorAll('button').forEach((btn) => {
+    const packs = api && typeof api.packs === 'function' ? api.packs() : [];
+    body.className = '';
+    body.innerHTML = `
+      <div class="sticker-grid">
+        ${items.map((s) => `<button data-sid="${escapeHtml(s.id)}" title="${escapeHtml(s.label)}">${escapeHtml(s.emoji)}</button>`).join('')}
+      </div>
+      <div class="sticker-pack-actions">
+        <button class="ghost-btn" id="emoji-pack-import"><i class="fa-solid fa-file-import"></i> Importar pack</button>
+        ${packs.length ? '<button class="ghost-btn" id="emoji-pack-manage"><i class="fa-solid fa-box-open"></i> Mis packs</button>' : ''}
+        <button class="ghost-btn" id="emoji-pack-format"><i class="fa-solid fa-circle-info"></i> Formato</button>
+      </div>
+      <input type="file" id="emoji-pack-file" accept=".json,application/json" hidden>`;
+    body.querySelectorAll('[data-sid]').forEach((btn) => {
       btn.addEventListener('click', () => sendAttachment('sticker', btn.dataset.sid));
     });
+    $('#emoji-pack-import').addEventListener('click', () => $('#emoji-pack-file').click());
+    $('#emoji-pack-file').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (file) importarPackSticker(file);
+    });
+    const manage = $('#emoji-pack-manage');
+    if (manage) manage.addEventListener('click', gestionarPacksSticker);
+    $('#emoji-pack-format').addEventListener('click', mostrarFormatoSticker);
     return;
   }
   body.className = 'emoji-grid';
@@ -2864,6 +3098,30 @@ function refreshChatHeader() {
     ? 'en línea · cifrado de extremo a extremo'
     : 'cifrado de extremo a extremo';
   applyAvatar($('#active-chat-avatar'), peer.photo);
+  refreshKeyWarning(peer);
+}
+
+function refreshKeyWarning(peer) {
+  const caja = $('#key-warning');
+  if (!caja) return;
+  const cambiada = Boolean(peer.keyCambiada && peer.claveVerificada !== peer.agreePub);
+  caja.hidden = !cambiada;
+  const texto = $('#key-warning-text');
+  if (cambiada && texto) {
+    texto.textContent = `La clave de ${peer.name || 'este contacto'} cambió. Si no reinstaló la app ni restauró su cuenta, no envíes nada y verifica el número de seguridad.`;
+  }
+}
+
+function marcarClaveVerificada(peerId) {
+  const peer = state.peers[peerId];
+  if (!peer || !peer.agreePub) return;
+  peer.claveVerificada = peer.agreePub;
+  peer.verificadaEn = Date.now();
+  peer.keyCambiada = null;
+  writeStore(STORE.peers, state.peers);
+  closeModal();
+  refreshChatHeader();
+  toast('Contacto verificado');
 }
 
 function openChat(peerId) {
@@ -3009,24 +3267,37 @@ function askWalletConnect() {
 }
 
 function askRelay() {
-  openModal('Nodo relé', `
-    <p>Dirección del relé que transporta tus sobres cifrados. Déjala vacía para usar el relé oficial.</p>
-    <input class="modal-input" id="relay-input" value="${escapeHtml(readStore(STORE.relay, '') || '')}" placeholder="${escapeHtml(DEFAULT_RELAY)}">
+  const propiosActuales = RELAYS.filter((u) => u !== RELAY_OFICIAL);
+  openModal('Nodos relé', `
+    <p>Direcciones de los relés que transportan tus sobres cifrados. El primero es el principal; si no responde, la app prueba el siguiente.</p>
+    <textarea class="modal-input" id="relay-input" rows="4" placeholder="${escapeHtml(DEFAULT_RELAY)}">${escapeHtml(propiosActuales.join('\n'))}</textarea>
+    <p class="hint-text">Uno por línea. Déjalo vacío para usar solo el relé oficial.</p>
+    <label style="display:flex;align-items:center;gap:8px;margin:10px 0;font-size:13px;color:var(--text-main)">
+      <input type="checkbox" id="relay-oficial" ${oficialRespaldo ? 'checked' : ''}>
+      Usar el relé oficial si fallan los míos
+    </label>
     <div class="modal-btn-row">
       <button class="ghost-btn" id="relay-cancel">Cancelar</button>
       <button class="primary-btn" id="relay-save">Guardar y reconectar</button>
     </div>`);
   $('#relay-cancel').addEventListener('click', closeModal);
   $('#relay-save').addEventListener('click', () => {
-    const res = RELAY_URL.analizar($('#relay-input').value, OPCIONES_RELAY);
+    const res = RELAY_URL.lista($('#relay-input').value, OPCIONES_RELAY);
     if (!res.utilizable) {
-      toast(res.motivo || 'Esa dirección no sirve para conectar');
+      toast((res.errores[0] && res.errores[0].motivo) || 'Esa dirección no sirve para conectar');
       return;
     }
-    if (res.url) writeStore(STORE.relay, res.url);
-    else localStorage.removeItem(STORE.relay);
+    const propios = res.urls.filter((u) => u !== RELAY_OFICIAL);
+    writeStore(STORE.relayOficialRespaldo, $('#relay-oficial').checked);
+    if (propios.length) {
+      writeStore(STORE.relays, propios);
+      writeStore(STORE.relay, propios[0]);
+    } else {
+      localStorage.removeItem(STORE.relays);
+      localStorage.removeItem(STORE.relay);
+    }
     closeModal();
-    toast(res.motivo || 'Reconectando…');
+    toast('Reconectando…');
     setTimeout(() => location.reload(), 600);
   });
 }
@@ -3044,19 +3315,35 @@ function showSecurity() {
     </ul>
     <p>Huella de tu identidad:</p>
     <p><code>${escapeHtml(fingerprint || id)}</code></p>
-    <p class="hint-text">Compara esta huella con tu contacto por un canal de confianza.</p>`);
+    <p class="hint-text">Para comprobar una conversación concreta, abre el chat y toca el candado: verás un número de seguridad que los dos podéis comparar.</p>`);
 }
 
-function showPeerSecurity() {
+async function showPeerSecurity() {
   const peerId = state.activePeer;
   if (!peerId) return;
   const peer = state.peers[peerId] || {};
-  openModal('Contacto', `
+  const claveAjena = peer.agreePub || state.keyCache[peerId];
+  let numero = '';
+  try {
+    numero = await SEGURIDAD.numeroSeguridad(state.identity.agreePub, claveAjena);
+  } catch {
+    numero = '';
+  }
+  const cambiada = Boolean(peer.keyCambiada && peer.claveVerificada !== peer.agreePub);
+  const verificado = Boolean(peer.claveVerificada && peer.claveVerificada === peer.agreePub);
+  const estado = verificado ? '✅ verificado' : cambiada ? '⚠️ la clave cambió' : 'sin verificar';
+  openModal('Contacto y seguridad', `
     <p><strong>${escapeHtml(peer.name || 'Peer')}</strong></p>
     <p>Peer ID:</p>
     <p><code>${escapeHtml(peerId)}</code></p>
-    <p>Estado: ${state.online.has(peerId) ? 'en línea' : 'desconectado'}</p>
-    <p>Clave pública disponible: ${peer.agreePub || state.keyCache[peerId] ? 'sí' : 'todavía no'}</p>`);
+    <p>Estado: ${state.online.has(peerId) ? 'en línea' : 'desconectado'} · ${estado}</p>
+    <p>Número de seguridad:</p>
+    <p><code>${numero ? escapeHtml(numero) : 'Todavía no hay clave del contacto'}</code></p>
+    <p class="hint-text">Compara este número con tu contacto por otro canal (en persona, una llamada o cualquier otro mensajero). Si coincide en los dos móviles, nadie se ha puesto en medio.</p>
+    ${cambiada ? '<div class="aviso-permiso">La clave pública de este contacto cambió. Si no reinstaló Whataka ni restauró su cuenta, no sigas: podría ser un intento de interceptar la conversación.</div>' : ''}
+    ${numero ? '<button class="primary-btn" id="peer-mark-verified" style="width:100%;margin-top:10px;">Marcar número como verificado</button>' : ''}`);
+  const btn = $('#peer-mark-verified');
+  if (btn) btn.addEventListener('click', () => marcarClaveVerificada(peerId));
 }
 
 function showPrivacy() {
@@ -3124,6 +3411,7 @@ const call = {
   hayTurn: false, // el relé publicó un servidor TURN
   sombreroElegido: 'ninguno',
   caretaElegida: 'ninguna',
+  ambienteElegido: 'ninguno',
 };
 // Aviso tocado en la notificación del sistema antes de que llegue la oferta.
 let avisoPendiente = null;
@@ -3248,6 +3536,7 @@ function preparaEfectos() {
     return false;
   }
   efectos.ponFiltro(call.filtroElegido || 'normal');
+  if (typeof efectos.ponAmbiente === 'function') efectos.ponAmbiente(call.ambienteElegido || 'ninguno');
   call.efectosFuente = fuente;
   call.efectos = efectos;
   return true;
@@ -3289,6 +3578,7 @@ function marcaEfectosActivos() {
   const filtro = call.filtroElegido || 'normal';
   const sombrero = call.sombreroElegido || 'ninguno';
   const careta = call.caretaElegida || 'ninguna';
+  const ambiente = call.ambienteElegido || 'ninguno';
   document.querySelectorAll('#call-efectos-fondos [data-efecto]').forEach((b) => {
     b.classList.toggle('activo', b.dataset.efecto === fondo);
   });
@@ -3301,11 +3591,14 @@ function marcaEfectosActivos() {
   document.querySelectorAll('#call-efectos-caretas [data-efecto]').forEach((b) => {
     b.classList.toggle('activo', b.dataset.efecto === careta);
   });
+  document.querySelectorAll('#call-efectos-ambientes [data-efecto]').forEach((b) => {
+    b.classList.toggle('activo', b.dataset.efecto === ambiente);
+  });
   // El lápiz se enciende cuando hay algo puesto: si no, nadie recuerda que
   // lleva un efecto detrás.
   const lapiz = callEl('call-efectos-btn');
   if (lapiz) {
-    lapiz.classList.toggle('activo', fondo !== 'ninguno' || filtro !== 'normal' || sombrero !== 'ninguno' || careta !== 'ninguna');
+    lapiz.classList.toggle('activo', fondo !== 'ninguno' || filtro !== 'normal' || sombrero !== 'ninguno' || careta !== 'ninguna' || ambiente !== 'ninguno');
   }
 }
 
@@ -3386,6 +3679,39 @@ function pintaBotonesEfectos() {
     filaFiltros.dataset.listo = '1';
   }
 
+  const filaAmbientes = document.getElementById('call-efectos-ambientes');
+  if (filaAmbientes && !filaAmbientes.dataset.listo) {
+    (window.WhatakaEfectos.AMBIENTES || []).forEach((ambiente) => {
+      const boton = document.createElement('button');
+      boton.type = 'button';
+      boton.className = 'call-efecto';
+      boton.dataset.efecto = ambiente.id;
+      const muestra = document.createElement('canvas');
+      muestra.className = 'call-efecto-muestra';
+      muestra.width = 112;
+      muestra.height = 112;
+      const ctx = muestra.getContext('2d');
+      ctx.fillStyle = '#243a52';
+      ctx.fillRect(0, 0, 112, 112);
+      if (ambiente.id === 'ninguno') {
+        ctx.strokeStyle = 'rgba(255,255,255,.45)';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(30, 82);
+        ctx.lineTo(82, 30);
+        ctx.stroke();
+      } else {
+        window.WhatakaEfectos.pintaAmbiente(ctx, ambiente.id, 112, 112, Date.now());
+      }
+      const texto = document.createElement('span');
+      texto.textContent = ambiente.nombre;
+      boton.append(muestra, texto);
+      boton.addEventListener('click', () => aplicaAmbiente(ambiente.id));
+      filaAmbientes.appendChild(boton);
+    });
+    filaAmbientes.dataset.listo = '1';
+  }
+
   const filaSombreros = document.getElementById('call-efectos-sombreros');
   if (filaSombreros && !filaSombreros.dataset.listo) {
     const sombreros = [{ id: 'ninguno', nombre: 'Ninguno' }, ...(window.WhatakaEfectos.SOBREROS || [])];
@@ -3459,12 +3785,32 @@ async function aplicaFiltro(id) {
   if (!call.efectos && id === 'normal'
     && (call.fondoElegido || 'ninguno') === 'ninguno'
     && (call.sombreroElegido || 'ninguno') === 'ninguno'
-    && (call.caretaElegida || 'ninguna') === 'ninguna') {
+    && (call.caretaElegida || 'ninguna') === 'ninguna'
+    && (call.ambienteElegido || 'ninguno') === 'ninguno') {
     marcaEfectosActivos();
     return;
   }
   if (!preparaEfectos()) return;
   call.efectos.ponFiltro(id);
+  await aplicaEfectosActuales();
+  marcaEfectosActivos();
+}
+
+async function aplicaAmbiente(id) {
+  const sinNada = (call.fondoElegido || 'ninguno') === 'ninguno'
+    && (call.filtroElegido || 'normal') === 'normal'
+    && (call.sombreroElegido || 'ninguno') === 'ninguno'
+    && (call.caretaElegida || 'ninguna') === 'ninguna'
+    && id === 'ninguno';
+  if (sinNada) {
+    call.ambienteElegido = id;
+    await aplicaEfectosActuales();
+    marcaEfectosActivos();
+    return;
+  }
+  if (!preparaEfectos()) return;
+  call.ambienteElegido = id;
+  if (typeof call.efectos.ponAmbiente === 'function') call.efectos.ponAmbiente(id);
   await aplicaEfectosActuales();
   marcaEfectosActivos();
 }
@@ -3521,7 +3867,8 @@ async function aplicaEfectosActuales() {
   const sinNada = (call.fondoElegido || 'ninguno') === 'ninguno'
     && (call.filtroElegido || 'normal') === 'normal'
     && (call.sombreroElegido || 'ninguno') === 'ninguno'
-    && (call.caretaElegida || 'ninguna') === 'ninguna';
+    && (call.caretaElegida || 'ninguna') === 'ninguna'
+    && (call.ambienteElegido || 'ninguno') === 'ninguno';
   if (sinNada) { await vuelveALaCamara(); return; }
   if (call.efectos) await enviaEfectosAlOtroLado();
 }
@@ -3860,6 +4207,7 @@ function terminaLlamada(motivo, aviso) {
   call.filtroElegido = 'normal';
   call.sombreroElegido = 'ninguno';
   call.caretaElegida = 'ninguna';
+  call.ambienteElegido = 'ninguno';
   const panelEfectos = document.getElementById('call-efectos');
   if (panelEfectos) panelEfectos.hidden = true;
   const rv = callEl('call-remote-video'); if (rv) rv.srcObject = null;
@@ -4137,7 +4485,7 @@ async function activarAvisosPush() {
 // Un solo número para todo: el de las URL de index.html, la caché del service
 // worker y esta pantalla. Sirve para saber de un vistazo qué copia se está
 // usando cuando algo no cuadra. Lo comprueba test/version.test.js.
-const WHATAKA_BUILD = '88';
+const WHATAKA_BUILD = '90';
 
 const AVISO_LLAMADAS_CLAVE = 'whataka-aviso-llamadas-oculto';
 const AVISO_LLAMADAS_DIAS = 3;
@@ -4211,11 +4559,11 @@ function pintaEstadoAvisos() {
   fila.classList.add('pendiente');
 }
 
-// Dentro de WhatsApp, Instagram o Facebook la cámara y el micrófono no existen:
+// Dentro de las apps de mensajería (Instagram, Facebook, TikTok...) la cámara y el micrófono no existen:
 // su navegador incrustado los niega sin preguntar y no hay ajuste que lo cambie.
 function navegadorIncrustado() {
   const ua = navigator.userAgent;
-  const m = ua.match(/FBAN|FBAV|Instagram|Line\/|WhatsApp|TikTok|Snapchat/i);
+  const m = ua.match(/FBAN|FBAV|Instagram|Line\/|TikTok|Snapchat/i);
   if (!m) return '';
   return /FBAN|FBAV|Facebook/i.test(m[0]) ? 'Facebook' : m[0].replace(/\/$/, '');
 }
@@ -4266,6 +4614,128 @@ async function showPermissions() {
   $('#perm-camera').addEventListener('click', () => requestMediaPermission('camera'));
   $('#perm-microphone').addEventListener('click', () => requestMediaPermission('microphone'));
   $('#perm-notifications').addEventListener('click', () => requestNotificationPermission());
+}
+
+// ─────────────────────────────────────────────────────────────
+// Diagnóstico
+// ─────────────────────────────────────────────────────────────
+// Una sola pantalla para saber qué falla sin abrir herramientas de desarrollo:
+// relé, avisos, permisos, almacenamiento y llamadas. Se puede copiar el informe
+// y pegarlo en una conversación de soporte.
+
+async function fetchConTiempo(url, ms = 8000) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ms);
+  try {
+    return await fetch(url, { cache: 'no-store', signal: ctrl.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function formatoBytes(n) {
+  if (!Number.isFinite(n) || n < 0) return '—';
+  if (n < 1024) return `${n} B`;
+  if (n < 1048576) return `${(n / 1024).toFixed(1)} KB`;
+  return `${(n / 1048576).toFixed(1)} MB`;
+}
+
+async function showDiagnostico() {
+  openModal('Diagnóstico de Whataka', '<p class="hint-text">Comprobando relé, avisos y permisos…</p>');
+  const filas = [];
+  const add = (nombre, estado, detalle) => filas.push({ nombre, estado, detalle });
+
+  add('Versión', 'ok', `Whataka ${WHATAKA_BUILD}`);
+  add('Dirección', 'ok', location.origin);
+  add('Relé configurado', 'ok', RELAY_HTTP);
+  add('Relés', RELAYS.length > 1 ? 'ok' : 'aviso', RELAYS.map((u, i) => (i === relayIndex ? `${u} (actual)` : u)).join(' · '));
+  add('WebSocket', state.connected ? 'ok' : 'fallo', state.connected ? 'conectado' : 'desconectado');
+
+  try {
+    const t0 = performance.now();
+    const res = await fetchConTiempo(`${RELAY_HTTP}/health`, 8000);
+    const ms = Math.round(performance.now() - t0);
+    if (res.ok) {
+      const salud = await res.json();
+      add('Salud del relé', 'ok', `HTTP ${res.status} · ${ms} ms · ${salud.peers ?? '—'} pares`);
+    } else {
+      add('Salud del relé', 'fallo', `HTTP ${res.status} · ${ms} ms`);
+    }
+  } catch (err) {
+    add('Salud del relé', 'fallo', err && err.name === 'AbortError' ? 'sin respuesta en 8 s' : 'sin respuesta');
+  }
+
+  const permisoAvisos = 'Notification' in window ? Notification.permission : 'no soportado';
+  add('Avisos', permisoAvisos === 'granted' ? 'ok' : 'aviso', permisoAvisos);
+  try {
+    const reg = navigator.serviceWorker ? await navigator.serviceWorker.getRegistration() : null;
+    const sub = reg ? await reg.pushManager.getSubscription() : null;
+    add('Suscripción push', sub ? 'ok' : 'aviso', sub ? 'activa' : (reg ? 'no activa' : 'sin service worker'));
+  } catch {
+    add('Suscripción push', 'aviso', 'no disponible');
+  }
+
+  const [cam, mic] = await Promise.all([permissionState('camera'), permissionState('microphone')]);
+  add('Cámara', cam === 'granted' ? 'ok' : 'aviso', cam);
+  add('Micrófono', mic === 'granted' ? 'ok' : 'aviso', mic);
+
+  const swActivo = Boolean(navigator.serviceWorker && navigator.serviceWorker.controller);
+  add('Service worker', swActivo ? 'ok' : 'aviso', swActivo ? 'activo' : 'sin control');
+  add('Instalada', estaInstalada() ? 'ok' : 'aviso', estaInstalada() ? 'sí' : 'no');
+  const incrustado = navegadorIncrustado();
+  add('Navegador incrustado', incrustado ? 'aviso' : 'ok', incrustado || 'no');
+  add('Conexión', navigator.onLine ? 'ok' : 'fallo', navigator.onLine ? 'en línea' : 'sin red');
+  add('Criptografía', window.crypto && window.crypto.subtle ? 'ok' : 'fallo', window.crypto && window.crypto.subtle ? 'WebCrypto disponible' : 'no disponible');
+
+  try {
+    if (navigator.storage && navigator.storage.estimate) {
+      const est = await navigator.storage.estimate();
+      add('Almacenamiento', 'ok', `${formatoBytes(est.usage || 0)} de ${formatoBytes(est.quota || 0)}`);
+    }
+  } catch { /* el navegador puede no exponerlo */ }
+
+  add('Contactos', 'ok', String(Object.keys(state.peers || {}).length));
+  const mensajes = Object.values(state.messages || {}).reduce((n, lista) => n + (Array.isArray(lista) ? lista.length : 0), 0);
+  add('Mensajes', 'ok', String(mensajes));
+
+  try {
+    const res = await fetchConTiempo(`${RELAY_HTTP}/api/ice`, 8000);
+    if (res.ok) {
+      const data = await res.json();
+      const servidores = Array.isArray(data.iceServers) ? data.iceServers : [];
+      const turn = servidores.some((s) => {
+        const urls = Array.isArray(s.urls) ? s.urls : [s.urls];
+        return urls.some((u) => String(u).startsWith('turn'));
+      });
+      add('Llamadas ICE', 'ok', `${servidores.length} servidor${servidores.length === 1 ? '' : 'es'} · TURN ${turn ? 'sí' : 'no'}`);
+    } else {
+      add('Llamadas ICE', 'aviso', `HTTP ${res.status}`);
+    }
+  } catch {
+    add('Llamadas ICE', 'aviso', 'no se pudo consultar');
+  }
+
+  const html = filas.map((f) => `
+    <div class="diag-row">
+      <span class="diag-dot ${f.estado}"></span>
+      <div><strong>${escapeHtml(f.nombre)}</strong><p>${escapeHtml(f.detalle)}</p></div>
+    </div>`).join('');
+  const informe = `Whataka ${WHATAKA_BUILD}\n${filas.map((f) => `${f.estado.toUpperCase()} · ${f.nombre}: ${f.detalle}`).join('\n')}`;
+  $('#modal-body').innerHTML = `
+    ${html}
+    <div class="modal-btn-row">
+      <button class="ghost-btn" id="diag-copy">Copiar informe</button>
+      <button class="primary-btn" id="diag-close">Cerrar</button>
+    </div>`;
+  $('#diag-close').addEventListener('click', closeModal);
+  $('#diag-copy').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(informe);
+      toast('Informe copiado');
+    } catch {
+      toast('No se pudo copiar el informe');
+    }
+  });
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -4415,6 +4885,8 @@ function bindEvents() {
   conectarBotonesLlamada();
   $('#btn-verify-keys').addEventListener('click', showPeerSecurity);
   $('#btn-peer-security').addEventListener('click', showPeerSecurity);
+  $('#key-warning-verify').addEventListener('click', showPeerSecurity);
+  $('#btn-diagnostico').addEventListener('click', showDiagnostico);
   $('#btn-back-chats').addEventListener('click', () => {
     showScreen('home-screen');
     renderChats();

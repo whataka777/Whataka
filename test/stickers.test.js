@@ -6,12 +6,13 @@ const s = require('../lib/stickers.js');
 
 test('hay stickers suficientes y con campos completos', () => {
   assert.ok(s.todos().length >= 20);
+  const categorias = new Set(s.porCategorias().map((c) => c.id));
   for (const st of s.todos()) {
     assert.ok(st.id, 'id');
     assert.ok(st.emoji, `emoji de ${st.id}`);
     assert.ok(st.label, `label de ${st.id}`);
     assert.ok(st.anim && st.anim.startsWith('st-'), `anim de ${st.id}`);
-    assert.ok(s.CATEGORIAS.some((c) => c.id === st.cat), `cat de ${st.id}`);
+    assert.ok(categorias.has(st.cat), `cat de ${st.id}`);
   }
 });
 
@@ -69,4 +70,51 @@ test('todos() devuelve una copia (no la lista interna)', () => {
   const a = s.todos();
   a.push({ id: 'falso' });
   assert.strictEqual(s.todos().length, a.length - 1);
+});
+
+
+const PACK_DEMO = {
+  formato: 'WHATAKA-STICKERS-1',
+  id: 'demo',
+  nombre: 'Demo',
+  emoji: '🎨',
+  stickers: [
+    { id: 'hola', label: 'Hola', emoji: '👋', anim: 'st-wave' },
+    { id: 'amor', label: 'Amor', emoji: '💜', spark: ['✨', '💜'] },
+  ],
+};
+
+test('un pack válido se carga y aparece en el catálogo', () => {
+  const resultado = s.cargarPacks([PACK_DEMO]);
+  assert.deepEqual(resultado.errores, []);
+  assert.equal(resultado.packs[0].count, 2);
+  assert.ok(s.porId('pack:demo:hola'));
+  assert.equal(s.porId('pack:demo:amor').spark.length, 2);
+  assert.ok(s.porCategorias().some((c) => c.id === 'pack:demo' && c.nombre === 'Demo'));
+  assert.ok(s.todos().length >= 22);
+  s.cargarPacks([]);
+});
+
+test('un pack con formato ajeno se rechaza', () => {
+  const resultado = s.cargarPacks([{ ...PACK_DEMO, formato: 'OTRO' }]);
+  assert.equal(resultado.packs.length, 0);
+  assert.match(resultado.errores[0], /formato/i);
+});
+
+test('un pack con ids repetidos se rechaza', () => {
+  const repetido = {
+    ...PACK_DEMO,
+    stickers: [PACK_DEMO.stickers[0], PACK_DEMO.stickers[0]],
+  };
+  const resultado = s.cargarPacks([repetido]);
+  assert.equal(resultado.packs.length, 0);
+  assert.match(resultado.errores[0], /repetido/i);
+});
+
+test('cargarPacks reemplaza los packs anteriores', () => {
+  s.cargarPacks([PACK_DEMO]);
+  assert.ok(s.porId('pack:demo:hola'));
+  s.cargarPacks([]);
+  assert.equal(s.porId('pack:demo:hola'), null);
+  assert.equal(s.packs().length, 0);
 });

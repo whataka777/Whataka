@@ -15,7 +15,7 @@ const codigo = fs.readFileSync(path.join(__dirname, '..', 'lib', 'efectos.js'), 
 const ventana = {};
 vm.runInNewContext(codigo, { window: ventana, document: { createElement: () => ({}) }, requestAnimationFrame: () => 0, setInterval: () => 0 });
 
-const { FILTROS, FONDOS, pintaFondo, tamanoLienzo } = ventana.WhatakaEfectos;
+const { FILTROS, FONDOS, AMBIENTES, pintaFondo, pintaAmbiente, tamanoLienzo } = ventana.WhatakaEfectos;
 
 function lienzoFalso() {
   const llamadas = [];
@@ -37,6 +37,8 @@ function lienzoFalso() {
     rotate: (...a) => llamadas.push(['rotate', ...a]),
     scale: (...a) => llamadas.push(['scale', ...a]),
     quadraticCurveTo: (...a) => llamadas.push(['quadraticCurveTo', ...a]),
+    bezierCurveTo: (...a) => llamadas.push(['bezierCurveTo', ...a]),
+    strokeRect: (...a) => llamadas.push(['strokeRect', ...a]),
     fill: () => llamadas.push(['fill']),
     stroke: () => llamadas.push(['stroke']),
   };
@@ -45,7 +47,8 @@ function lienzoFalso() {
 
 test('hay varios fondos y varios filtros, sin identificadores repetidos', () => {
   assert.ok(FONDOS.length >= 6, `fondos: ${FONDOS.length}`);
-  assert.ok(FILTROS.length >= 6, `filtros: ${FILTROS.length}`);
+  assert.ok(FILTROS.length >= 20, `filtros: ${FILTROS.length}`);
+  assert.ok(AMBIENTES.length >= 12, `efectos animados: ${AMBIENTES.length}`);
   // Cada fila del panel es independiente, así que un id puede repetirse entre
   // fondos y filtros, pero no dentro de la misma fila.
   const fondos = FONDOS.map((x) => x.id);
@@ -135,4 +138,22 @@ test('los disfraces llegan al módulo de efectos, separados en sombreros y caret
   const ctx = lienzoFalso();
   assert.doesNotThrow(() => pintaMuestra(ctx, 'corona', 112));
   assert.ok(ctx.llamadas.length > 0);
+});
+
+
+test('los efectos animados se pintan sin romperse', () => {
+  for (const ambiente of AMBIENTES) {
+    if (ambiente.id === 'ninguno') continue;
+    const ctx = lienzoFalso();
+    assert.doesNotThrow(() => pintaAmbiente(ctx, ambiente.id, 112, 112, Date.now()), ambiente.id);
+    assert.ok(ctx.llamadas.length > 3, `${ambiente.id} no dibujó nada`);
+    assert.equal(ctx.llamadas.filter((l) => l[0] === 'save').length,
+      ctx.llamadas.filter((l) => l[0] === 'restore').length, `${ambiente.id} descuadra el lienzo`);
+  }
+});
+
+test('«ninguno» no pinta efecto animado', () => {
+  const ctx = lienzoFalso();
+  assert.equal(pintaAmbiente(ctx, 'ninguno', 112, 112, Date.now()), false);
+  assert.deepEqual(ctx.llamadas, []);
 });

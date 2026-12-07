@@ -4,6 +4,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
 const crypto = require('node:crypto');
+const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const WebSocket = require('ws');
 const referidos = require('../lib/referidos');
@@ -17,6 +19,7 @@ const TEST_SIGNER_KEY = '0x' + '11'.repeat(32);
 const TEST_CHAIN_ID = 80002;
 const TEST_CONTRACT = '0x' + 'ab'.repeat(20);
 const TEST_DONATION_WALLET = '0x' + 'de'.repeat(20);
+const DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'whataka-relay-test-'));
 
 let child;
 
@@ -93,14 +96,23 @@ test.before(async () => {
       MINING_CONTRACT: TEST_CONTRACT,
       REPORT_SIGNER_KEY: TEST_SIGNER_KEY,
       DONATION_WALLET: TEST_DONATION_WALLET,
+      DATA_DIR,
+      // Las pruebas antiguas usan claves ficticias; la validación real se
+      // prueba en test/relay-identidad.test.js con claves P-256 de verdad.
+      REQUIRE_IDENTITY: '0',
     },
     stdio: 'ignore',
   });
   await waitForHealth();
 });
 
-test.after(() => {
-  if (child) child.kill('SIGTERM');
+test.after(async () => {
+  if (child && child.exitCode === null) {
+    const salida = new Promise((resolve) => child.once('exit', resolve));
+    child.kill('SIGTERM');
+    await salida;
+  }
+  fs.rmSync(DATA_DIR, { recursive: true, force: true });
 });
 
 test('GET /health responde con estado del relé', async () => {
@@ -109,6 +121,25 @@ test('GET /health responde con estado del relé', async () => {
   const body = await res.json();
   assert.equal(body.ok, true);
   assert.equal(body.service, 'whataka-relay');
+});
+
+test('GET /metrics expone métricas en formato Prometheus', async () => {
+  const res = await fetch(`${BASE}/metrics`);
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-type') || '', /text\/plain/);
+  const texto = await res.text();
+  assert.match(texto, /# TYPE whataka_peers_connected gauge/);
+  assert.match(texto, /whataka_process_resident_memory_bytes \d+/);
+  assert.match(texto, /whataka_state_persisted [01]/);
+});
+
+test('GET /api/status resume el estado del relé', async () => {
+  const res = await fetch(`${BASE}/api/status`);
+  assert.equal(res.status, 200);
+  const datos = await res.json();
+  assert.equal(datos.ok, true);
+  assert.equal(typeof datos.peers, 'number');
+  assert.equal(typeof datos.metricas.counters, 'object');
 });
 
 test('el relé anuncia los permisos que necesita la app', async () => {

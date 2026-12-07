@@ -162,7 +162,9 @@
     <li><a href="#cuenta">Tu cuenta y tu código wt1</a></li>
     <li><a href="#primeros">Primeros pasos en el teléfono</a></li>
     <li><a href="#contactos">Añadir contactos y chatear</a></li>
+    <li><a href="#packs">Packs de stickers</a></li>
     <li><a href="#llamadas">Llamadas y videollamadas</a></li>
+    <li><a href="#efectos">Efectos de vídeo</a></li>
     <li><a href="#mineria">Cómo funciona la minería</a>
       <ol><li><a href="#practicar">Cómo practicar sin dinero</a></li></ol></li>
     <li><a href="#cartera">La cartera: conectar y cambiar</a></li>
@@ -172,6 +174,7 @@
     <li><a href="#niveles">Niveles y referidos</a></li>
     <li><a href="#seguridad">Seguridad y privacidad</a></li>
     <li><a href="#problemas">Problemas frecuentes</a></li>
+    <li><a href="#reles">Relés propios y respaldo</a></li>
     <li><a href="#glosario">Glosario</a></li>
     <li><a href="#futuro">Lo que viene: minería y cambio de verdad</a>
       <ol>
@@ -210,7 +213,7 @@ clave pública sale tu <strong>Peer ID</strong>, que siempre empieza por
     <text x="235" y="172" text-anchor="middle" fill="#b9cbdd" font-size="11" font-family="system-ui">TU CÓDIGO</text>
     <rect x="172" y="182" width="126" height="26" rx="7" fill="#16283c" stroke="#2b4a66"/>
     <text x="235" y="200" text-anchor="middle" fill="#8fe3b8" font-size="11" font-family="monospace">wt1AoSpaso1…9E</text>
-    <text x="235" y="232" text-anchor="middle" fill="#7e93a8" font-size="10" font-family="system-ui">Ajustes → ABOUT</text>
+    <text x="235" y="232" text-anchor="middle" fill="#7e93a8" font-size="10" font-family="system-ui">Ajustes → ACERCA DE</text>
 
     <path d="M352 150 L432 150" stroke="#22b573" stroke-width="2" stroke-dasharray="6 6"/>
     <path d="M432 150 l-10 -6 l0 12 z" fill="#22b573"/>
@@ -286,7 +289,7 @@ justo lo que borra la cuenta y te deja con un código nuevo.
   <li>Toca la franja de avisos y pulsa <strong>Activar</strong>. El navegador pedirá
       permiso para notificar; acéptalo. Sin esto la app abre, pero no te avisa de
       llamadas.</li>
-  <li>Pon tu nombre y foto en <strong>Ajustes → PROFILE</strong> para que tus
+  <li>Pon tu nombre y foto en <strong>Ajustes → PERFIL</strong> para que tus
       contactos te reconozcan.</li>
   <li>Haz la <strong>copia de cuenta</strong> del capítulo 2. Es el paso que más
       gente se salta y el único que no se puede deshacer.</li>
@@ -298,15 +301,15 @@ algún momento respondes <em>Bloquear</em>, el navegador no volverá a preguntar
 la app no podrá usar la cámara. Se arregla así: en Android toca el
 <strong>candado</strong> junto a la dirección → Permisos → Cámara y Micrófono →
 Permitir; en iPhone, Ajustes del iPhone → Safari → Cámara → Preguntar. En
-Ajustes → NOTIFICATIONS puedes ver cómo están ahora mismo.
+Ajustes → AVISOS puedes ver cómo están ahora mismo.
 </div>
 
 <h2 id="contactos"><span class="num">4</span> Añadir contactos y chatear</h2>
 <p>Whataka no tiene lista de teléfonos: para hablar con alguien hay que
 intercambiar el código <code>wt1…</code>. Los dos pasos clave:</p>
 <ol class="pasos">
-  <li>Cada uno copia su código en <strong>Ajustes → ABOUT</strong> (o en la ficha
-      de perfil) y se lo pasa al otro por donde quiera: WhatsApp, SMS, en persona.</li>
+  <li>Cada uno copia su código en <strong>Ajustes → ACERCA DE</strong> (o en la ficha
+      de perfil) y se lo pasa al otro por donde quiera: por mensaje, SMS, en persona.</li>
   <li>En la pestaña de chats, pulsa <strong>Añadir contacto</strong>, pega el código
       y acepta.</li>
 </ol>
@@ -355,11 +358,37 @@ nunca viaja por la red. Los mensajes salen cifrados y el relé solo ve un sobre
 cerrado: no puede leerlos, y tampoco los guarda. Si un día la app te avisa de que
 la clave de un contacto cambió, para y comprueba por otra vía que es esa persona:
 puede ser un teléfono nuevo… o alguien haciéndose pasar por ella.</p>
-<p>En <strong>Ajustes → ACCOUNT</strong> puedes ver las claves de cada contacto
+<p>En <strong>Ajustes → CUENTA</strong> puedes ver las claves de cada contacto
 (<em>Verificar claves</em>). Si los dos veis los mismos números, el canal es el
 vuestro.</p>
 
-<h2 id="llamadas"><span class="num">5</span> Llamadas y videollamadas</h2>
+<h2 id="packs"><span class="num">5</span> Packs de stickers</h2>
+<p>Whataka trae sus propios stickers animados y, además, puedes importar packs hechos por ti o por otra persona. Los packs se guardan solo en este teléfono: no se suben a ningún servidor.</p>
+<h3>Cómo importar un pack</h3>
+<ol class="pasos">
+  <li>Abre un chat y toca el botón de stickers.</li>
+  <li>Toca <strong>Importar pack</strong> y elige un archivo <code>.json</code>.</li>
+  <li>Si el formato es correcto, el pack aparece como una categoría nueva. En <strong>Mis packs</strong> puedes quitarlo.</li>
+</ol>
+<h3>Formato propio</h3>
+<p>El archivo tiene que llevar <code>formato: "WHATAKA-STICKERS-1"</code>. Este es un ejemplo mínimo:</p>
+<pre class="mono" style="padding:12px;overflow:auto;background:var(--panel-2);border:1px solid var(--linea);border-radius:10px">{
+  "formato": "WHATAKA-STICKERS-1",
+  "id": "mi-pack",
+  "nombre": "Mi pack",
+  "emoji": "🎨",
+  "stickers": [
+    { "id": "hola", "label": "Hola", "emoji": "👋", "anim": "st-wave", "spark": ["✨"] }
+  ]
+}</pre>
+<ul>
+  <li>Máximo 20 packs, 40 stickers por pack y 64 KB por archivo.</li>
+  <li>Las animaciones son las que ya trae Whataka: <code>st-pop</code>, <code>st-wave</code>, <code>st-bounce</code>, etc. El selector de formato las muestra todas.</li>
+  <li>El sticker viaja dentro del mensaje con su emoji y su animación. Quien lo recibe lo ve aunque no tenga tu pack importado.</li>
+</ul>
+<div class="aviso bien"><b>Consejo</b>Puedes usar el archivo <code>docs/ejemplo-pack-stickers.json</code> como plantilla y cambiar los emojis.</div>
+
+<h2 id="llamadas"><span class="num">6</span> Llamadas y videollamadas</h2>
 <p>En una conversación, arriba, tienes dos botones: teléfono (solo voz) y cámara
 (vídeo). La llamada va <strong>directa entre los dos teléfonos</strong>: el relé
 solo hace de cartero al principio para que se encuentren. Cuando la red es muy
@@ -397,7 +426,7 @@ verlos.</p>
     <path d="M560 170 l-10 -6 l0 12 z" fill="#8247e5"/>
     <rect x="566" y="120" width="132" height="104" rx="12" fill="#0f2437" stroke="#8247e5"/>
     <text x="632" y="146" text-anchor="middle" fill="#c9a9ff" font-size="11" font-family="system-ui" font-weight="700">El lápiz</text>
-    <text x="632" y="166" text-anchor="middle" fill="#b9cbdd" font-size="9.5" font-family="system-ui">fondos, filtros y disfraces</text>
+    <text x="632" y="166" text-anchor="middle" fill="#b9cbdd" font-size="9.5" font-family="system-ui">fondos, filtros y efectos</text>
     <text x="632" y="184" text-anchor="middle" fill="#b9cbdd" font-size="10" font-family="system-ui">se aplican a tu cámara</text>
     <text x="632" y="202" text-anchor="middle" fill="#8fe3b8" font-size="10" font-family="system-ui">y el otro los ve</text>
   </svg>
@@ -405,10 +434,11 @@ verlos.</p>
 </figure>
 
 <p>Durante la videollamada, el lápiz abre el panel de <strong>efectos</strong>:
-ocho fondos, ocho filtros, quince sombreros y diecisiete caretas. El efecto se
-dibuja en tu teléfono antes de enviarse, así que el otro lado lo ve dentro de la
-misma llamada cifrada. Los sombreros y las caretas necesitan detectar la cara:
-la primera vez tardan unos segundos en descargar el detector.</p>
+ocho fondos, veinticuatro filtros, catorce efectos animados, quince sombreros y
+diecisiete caretas. El efecto se dibuja en tu teléfono antes de enviarse, así
+que el otro lado lo ve dentro de la misma llamada cifrada. Los sombreros y las
+caretas necesitan detectar la cara: la primera vez tardan unos segundos en
+descargar el detector.</p>
 
 <h3>Que suene con la app cerrada</h3>
 <ol class="pasos">
@@ -419,7 +449,24 @@ la primera vez tardan unos segundos en descargar el detector.</p>
       relé despierta el teléfono y abre la app.</li>
 </ol>
 
-<h2 id="mineria"><span class="num">6</span> Cómo funciona la minería</h2>
+<h3>Elegir el tono de llamada</h3>
+<p>En <strong>Ajustes → Tipo de repique</strong> puedes escuchar y elegir el tono
+de las llamadas entrantes: Clásico Whataka, Mango Whataka, Teléfono antiguo,
+Marimba, Cristal, Pulso Digital, Repique Intenso o Solo vibración. El tono se
+guarda en tu teléfono y no cambia tu cuenta.</p>
+
+<h2 id="efectos"><span class="num">7</span> Efectos de vídeo</h2>
+<p>En una videollamada, toca el lápiz de la barra inferior para abrir el panel de efectos. Lo que eliges se dibuja en un lienzo y se envía al otro lado dentro de la llamada cifrada.</p>
+<ul>
+  <li><strong>Fondos:</strong> desenfocado, estudio, oficina, atardecer, playa, bosque y noche.</li>
+  <li><strong>Filtros de color:</strong> más de veinte, desde cálido y B/N hasta neón, cyber, dorado, anime o vaporwave.</li>
+  <li><strong>Efectos animados:</strong> confeti, corazones, estrellas, nieve, burbujas, destellos, mariposas, lluvia, marcos de neón o corazón, VHS, glitch, arcoíris y humo.</li>
+  <li><strong>Sombreros y caretas:</strong> corona, vaquero, gato, unicornio, gafas, zombi, pirata, tigre y muchos más.</li>
+</ul>
+<p>Los filtros y los efectos animados funcionan en cualquier móvil. Los fondos con recorte y las caretas necesitan descargar un modelo la primera vez; por eso pueden tardar unos segundos.</p>
+<div class="aviso ojo"><b>Si no ves el efecto</b>Comprueba que la videollamada está activa y que no has apagado la cámara. Si el panel no carga, recarga la app: los efectos viven en <code>lib/efectos.js</code> y se cachean con la versión.</div>
+
+<h2 id="mineria"><span class="num">8</span> Cómo funciona la minería</h2>
 <p>Whataka no pide que dejes el teléfono encendido calculando números. Lo que hace
 es <strong>medir lo que la app aporta a la red</strong> y pagarlo en WTK. El relé
 es el que mide, no tu teléfono, así que no se puede inflar desde la app.</p>
@@ -566,7 +613,7 @@ secreta para «activarte la wallet», es un robo. Y la frase secreta no se compa
 con nadie, ni con quien dice ser del equipo de Whataka.
 </div>
 
-<h2 id="cartera"><span class="num">7</span> La cartera: conectar y cambiar</h2>
+<h2 id="cartera"><span class="num">9</span> La cartera: conectar y cambiar</h2>
 <p>La cartera es tuya y solo tuya: Whataka no crea cuentas ni guarda claves. Lo
 que hace es pedirle permiso a <strong>MetaMask</strong> (u otra cartera del
 navegador) para hablar con el contrato.</p>
@@ -577,7 +624,7 @@ navegador) para hablar con el contrato.</p>
   <li>Añade la red. Para las pruebas: nombre <em>Polygon Amoy</em>, cadena
       <code>80002</code>, moneda <code>POL</code>. Necesitas un poco de POL de
       prueba (hay grifos gratuitos) para pagar comisiones.</li>
-  <li>En Whataka: <strong>Ajustes → WALLET &amp; WTK → Conectar</strong>. La app te
+  <li>En Whataka: <strong>Ajustes → CARTERA Y WTK → Conectar</strong>. La app te
       pedirá que firmes un mensaje. Ese mensaje no mueve dinero: solo demuestra
       que la cartera es tuya.</li>
   <li>Puedes cambiar de cartera cuando quieras repitiendo el paso anterior. La
@@ -592,12 +639,12 @@ vales de minería.
 </div>
 
 <h3>Crear tu propio token</h3>
-<p>En <strong>Ajustes → DEPLOY TOKEN</strong> hay una página aparte para desplegar
+<p>En <strong>Ajustes → DESPLEGAR TOKEN</strong> hay una página aparte para desplegar
 tu propio token en Polygon, con suministro inicial, halving y tope anual. Es una
 herramienta para quien quiera montar su moneda de minería; no hace falta para usar
 Whataka y cuesta gas real. Si solo quieres usar la app, ignórala.</p>
 
-<h2 id="donaciones"><span class="num">8</span> Donaciones</h2>
+<h2 id="donaciones"><span class="num">10</span> Donaciones</h2>
 <p>Whataka es gratis y sigue funcionando dones o no dones. La sala de donaciones
 existe para pagar dos cosas concretas y visibles:</p>
 <table>
@@ -653,7 +700,7 @@ algún día recibes WTK, apunta la fecha y el valor en euros de ese día: puede
 contar como ingreso.
 </div>
 
-<h2 id="cambio"><span class="num">9</span> Cambiar WTK por dinero (o por otra moneda)</h2>
+<h2 id="cambio"><span class="num">11</span> Cambiar WTK por dinero (o por otra moneda)</h2>
 <p>La app <strong>no cambia dinero</strong>. Lo que hace es abrirte la puerta: te
 lleva a un intercambiador descentralizado (DEX) donde el cambio lo haces tú, con
 tu cartera, y la app no toca tus fondos ni cobra comisión.</p>
@@ -769,7 +816,7 @@ de la que lleva la clave del dueño del token: esa conviene tenerla apartada y c
 la frase secreta en papel.
 </div>
 
-<h2 id="niveles"><span class="num">10</span> Niveles y referidos</h2>
+<h2 id="niveles"><span class="num">12</span> Niveles y referidos</h2>
 <p>Tu nivel sube con los puntos que dan el uso de la app y las aportaciones. No
 cambia lo que puedes hacer, es una forma de ver tu recorrido.</p>
 <table>
@@ -781,11 +828,11 @@ cambia lo que puedes hacer, es una forma de ver tu recorrido.</p>
   <tr><td>💠 Platino</td><td>15.000</td></tr>
   <tr><td>💎 Diamante</td><td>—</td></tr>
 </table>
-<p>En <strong>Ajustes → HELP</strong> tienes tu enlace de invitación: lleva tu
+<p>En <strong>Ajustes → AYUDA</strong> tienes tu enlace de invitación: lleva tu
 código dentro, así que quien entre por él queda apadrinado por ti
 automáticamente. No hay que escribir nada a mano.</p>
 
-<h2 id="seguridad"><span class="num">11</span> Seguridad y privacidad</h2>
+<h2 id="seguridad"><span class="num">13</span> Seguridad y privacidad</h2>
 <h3>Qué guarda tu teléfono</h3>
 <p>Tu cuenta (código y claves), tus contactos, tus mensajes y tus ajustes. Todo
 dentro del almacén del navegador, en tu dispositivo. Los mensajes no se suben a
@@ -794,6 +841,13 @@ ningún sitio: si cambias de teléfono sin copia, se van con el viejo.</p>
 <p>Lo mínimo para que la app funcione: tu código, tu nombre público, tu clave
 pública, a quién llamas en ese momento y las unidades de minería que mide. Nada de
 mensajes. Y como vive en memoria, al reiniciar se olvida de casi todo.</p>
+<h3>Comprobar que hablas con quien crees</h3>
+<p>En cada chat, toca el candado de la cabecera. Verás un <strong>número de
+seguridad</strong> de 60 cifras que tu contacto y tú podéis comparar por otro
+canal (en persona, una llamada o cualquier otra app). Si coincide en los dos
+móviles, nadie se ha puesto en medio. Si la clave pública del contacto cambia,
+Whataka te avisa en el chat y te pide que vuelvas a comprobar el número.</p>
+
 <h3>Las cinco reglas que evitan sustos</h3>
 <ol class="pasos">
   <li>Guarda la <strong>copia de cuenta</strong> y actualízala si cambias de
@@ -807,7 +861,7 @@ mensajes. Y como vive en memoria, al reiniciar se olvida de casi todo.</p>
       código es público, pero con él pueden suplantarte ante tus contactos.</li>
 </ol>
 
-<h2 id="problemas"><span class="num">12</span> Problemas frecuentes</h2>
+<h2 id="problemas"><span class="num">14</span> Problemas frecuentes</h2>
 <table>
   <tr><th>Qué te pasa</th><th>Qué hacer</th></tr>
   <tr><td>Dice «Sin conexión con el relé»</td><td>Comprueba que tienes internet y
@@ -815,7 +869,7 @@ mensajes. Y como vive en memoria, al reiniciar se olvida de casi todo.</p>
       vuelve a abrir.</td></tr>
   <tr><td>No me deja llamar: cámara o micrófono bloqueados</td><td>Candado junto a
       la dirección → Permisos → Permitir. En iPhone, Ajustes → Safari → Cámara.
-      Si abriste el enlace desde WhatsApp, ábrelo en Chrome o Safari.</td></tr>
+      Si abriste el enlace desde otra app, ábrelo en Chrome o Safari.</td></tr>
   <tr><td>La llamada entra pero no suena nada</td><td>Silencio del móvil y
       «No molestar» apagados. Sube el volumen durante la llamada.</td></tr>
   <tr><td>No me avisa con la app cerrada</td><td>Vuelve a tocar Activar en la
@@ -828,12 +882,31 @@ mensajes. Y como vive en memoria, al reiniciar se olvida de casi todo.</p>
       que estar conectados al añadiros. Abrid la app a la vez y volved a añadir
       el código.</td></tr>
   <tr><td>Sigue saliendo una versión vieja</td><td>Cierra la app del todo y
-      ábrela. La versión se mira en Ajustes → ABOUT.</td></tr>
+      ábrela. La versión se mira en Ajustes → ACERCA DE.</td></tr>
+  <tr><td>No sé qué está fallando</td><td>Abre <strong>Ajustes → DIAGNÓSTICO</strong>:
+      comprueba el relé, los avisos, la cámara, el micrófono y la versión. Toca
+      <strong>Copiar informe</strong> y pégalo donde te pidan ayuda.</td></tr>
   <tr><td>La minería dice «no configurada»</td><td>Es lo esperado en esta
       versión: está en pruebas.</td></tr>
 </table>
 
-<h2 id="glosario"><span class="num">13</span> Glosario</h2>
+<h2 id="reles"><span class="num">15</span> Relés propios y respaldo</h2>
+<p>El relé transporta tus sobres cifrados. En <strong>Ajustes → DATOS Y RED</strong> puedes poner varias direcciones, una por línea. La app usa la primera y, si no responde, prueba la siguiente.</p>
+<ol class="pasos">
+  <li>Escribe la dirección principal, por ejemplo <code>https://relay.midominio.com</code>.</li>
+  <li>En las líneas siguientes añade los relés de respaldo.</li>
+  <li>Decide si quieres que el relé oficial quede como último recurso.</li>
+  <li>Guarda y espera a que la app reconecte.</li>
+</ol>
+<h3>Autoalojarlo</h3>
+<p>El proyecto incluye <code>Dockerfile</code>, <code>docker-compose.yml</code> y un <code>Caddyfile</code> con TLS automático. La guía completa está en <code>docs/AUTOALOJAR-RELE.md</code>. En resumen: copia <code>.env.example</code> a <code>.env</code>, define <code>WHATAKA_DOMAIN</code> y <code>VAPID_SEED</code>, y ejecuta <code>docker compose up -d --build</code>.</p>
+<h3>Qué se conserva</h3>
+<p>Con un volumen persistente, el relé guarda el directorio de contactos, el ledger de minería, las carteras, los referidos, las unidades medidas y las suscripciones push. El buzón de mensajes y las llamadas en curso siguen en memoria.</p>
+<div class="aviso ojo"><b>Render gratis no conserva nada</b>El plan gratuito borra el disco en cada despliegue. Para conservar datos usa un disco persistente de Render o un relé propio con Docker.</div>
+<h3>Métricas y validación</h3>
+<p>El relé publica <code>/health</code>, <code>/api/status</code> y <code>/metrics</code> en formato Prometheus. Además comprueba que el Peer ID salga de la clave de identidad del saludo: nadie puede presentarse con el código de otra persona.</p>
+
+<h2 id="glosario"><span class="num">16</span> Glosario</h2>
 <table>
   <tr><th>Palabra</th><th>Qué es</th></tr>
   <tr><td><strong>Peer ID</strong></td><td>Tu código público, el que empieza por
@@ -842,6 +915,8 @@ mensajes. Y como vive en memoria, al reiniciar se olvida de casi todo.</p>
       teléfonos y mide la minería. No puede leer tus mensajes.</td></tr>
   <tr><td><strong>E2E</strong></td><td>Cifrado de extremo a extremo: solo los dos
       teléfonos pueden leer los mensajes.</td></tr>
+  <tr><td><strong>Número de seguridad</strong></td><td>Las 60 cifras que tú y tu
+      contacto comparáis para confirmar que nadie se ha puesto en medio.</td></tr>
   <tr><td><strong>WTK</strong></td><td>El token de Whataka. Hoy en red de pruebas.</td></tr>
   <tr><td><strong>Vale</strong></td><td>El papel firmado por el relé que dice
       cuánto WTK te toca. Caduca y no se puede reutilizar.</td></tr>
@@ -853,7 +928,7 @@ mensajes. Y como vive en memoria, al reiniciar se olvida de casi todo.</p>
       tú cambias un token por otro.</td></tr>
 </table>
 
-<h2 id="futuro"><span class="num">14</span> Lo que viene: minería y cambio de verdad</h2>
+<h2 id="futuro"><span class="num">17</span> Lo que viene: minería y cambio de verdad</h2>
 
 <p><strong>Sí, las dos cosas van a funcionar como están escritas.</strong> No son
 promesas de folleto: la maquinaria ya está construida y lo que falta son pasos
