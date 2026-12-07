@@ -187,3 +187,24 @@ elegir un fondo). Los sombreros y las caretas salen de `lib/disfraces.js`, que
 **tiene que cargarse antes** que `efectos.js`: el catálogo se divide en
 `categoria: 'sombrero'` y `categoria: 'careta'`, y el detector de cara (face-api
 en `vendor/cara/`) solo se descarga la primera vez que se elige uno.
+
+## Llamadas y repetidor TURN
+
+Las llamadas son P2P: el relé solo intercambia señalización. Sin TURN, dos
+teléfonos en redes móviles o detrás de un NAT estricto no encuentran camino y la
+llamada se queda en «Conectando». El relé publica TURN solo si existen
+`ICE_TURN_URL`, `ICE_TURN_USERNAME` e `ICE_TURN_CREDENTIAL` en Render. Como plan
+B, Ajustes → REPETIDOR TURN guarda credenciales en el propio teléfono
+(`whataka.turn` en localStorage, módulo `lib/turn.js`) y las añade a los
+servidores ICE antes de cada llamada. Los repetidores públicos gratuitos
+(Open Relay y similares) ya no entregan candidatos `relay`: no sirven de apaño.
+
+Ajustes → DIAGNÓSTICO incluye «Prueba de llamada», que reúne candidatos ICE
+reales (`host`, `srflx`, `relay`) y los interpreta con `veredictoIce` de
+`lib/llamadas.js`.
+
+## Publicación
+
+El repositorio se despliega en Render desde `main`. La credencial de git que da
+el entorno es de solo lectura (403 al crear ramas y al empujar), así que los
+cambios se entregan como parche con `git format-patch origin/main --stdout`.
