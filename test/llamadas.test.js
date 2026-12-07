@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { ESTADOS, crear, formatearDuracion, nuevoCallId } = require('../lib/llamadas.js');
+const { ESTADOS, crear, formatearDuracion, nuevoCallId, veredictoIce } = require('../lib/llamadas.js');
 
 test('empieza inactiva', () => {
   const c = crear();
@@ -107,4 +107,28 @@ test('resumen refleja el estado', () => {
   assert.equal(r.callId, 'cx');
   assert.equal(r.peer, 'wt1z');
   assert.equal(r.video, true);
+});
+
+test('el veredicto de la prueba de llamada dice la verdad según los candidatos', () => {
+  const conRelay = veredictoIce({ tipos: ['host', 'srflx', 'relay'], tieneTurn: true });
+  assert.equal(conRelay.estado, 'ok');
+  assert.match(conRelay.texto, /TURN/);
+
+  const soloDirecto = veredictoIce({ tipos: ['host', 'srflx'], tieneTurn: false });
+  assert.equal(soloDirecto.estado, 'aviso');
+  assert.match(soloDirecto.texto, /Sin TURN/);
+
+  const soloLocal = veredictoIce({ tipos: ['host'], tieneTurn: false });
+  assert.equal(soloLocal.estado, 'fallo');
+  assert.match(soloLocal.texto, /misma Wi-Fi/);
+
+  const nada = veredictoIce({ tipos: [], tieneTurn: false });
+  assert.equal(nada.estado, 'fallo');
+
+  const turnMudo = veredictoIce({ tipos: ['host'], tieneTurn: true });
+  assert.equal(turnMudo.estado, 'aviso');
+
+  const sinWebrtc = veredictoIce({ sinWebrtc: true });
+  assert.equal(sinWebrtc.estado, 'fallo');
+  assert.match(sinWebrtc.texto, /WebRTC/);
 });

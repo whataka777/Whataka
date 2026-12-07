@@ -4107,6 +4107,48 @@ function enviaSenal(kind, payload) {
   });
 }
 
+// Reúne candidatos ICE de verdad con la red en la que está el teléfono. Es la
+// única forma de saber si una llamada puede conectar: el relé puede responder
+// bien y aun así no haber camino entre dos redes móviles.
+async function pruebaIce(ms = 6000) {
+  if (typeof RTCPeerConnection !== 'function') {
+    return { sinWebrtc: true, tipos: [], tieneTurn: false };
+  }
+  const pc = new RTCPeerConnection(RTC_CONFIG);
+  const tipos = new Set();
+  try {
+    const reunidos = new Promise((resolver) => {
+      const reloj = setTimeout(resolver, ms);
+      pc.onicecandidate = (e) => {
+        if (!e.candidate) {
+          clearTimeout(reloj);
+          resolver();
+          return;
+        }
+        if (e.candidate.type) tipos.add(e.candidate.type);
+      };
+      pc.onicegatheringstatechange = () => {
+        if (pc.iceGatheringState === 'complete') {
+          clearTimeout(reloj);
+          resolver();
+        }
+      };
+    });
+    pc.createDataChannel('prueba');
+    await pc.setLocalDescription(await pc.createOffer());
+    await reunidos;
+  } catch {
+    /* si falla, se informa con lo que haya */
+  } finally {
+    try { pc.close(); } catch {}
+  }
+  const tieneTurn = RTC_CONFIG.iceServers.some((s) => {
+    const urls = Array.isArray(s.urls) ? s.urls : [s.urls];
+    return urls.some((u) => String(u).startsWith('turn'));
+  });
+  return { tipos: [...tipos], tieneTurn };
+}
+
 function creaPeerConnection(peerId) {
   const pc = new RTCPeerConnection(RTC_CONFIG);
   pc.onicecandidate = (e) => {
@@ -4819,7 +4861,7 @@ async function activarAvisosPush() {
 // Un solo número para todo: el de las URL de index.html, la caché del service
 // worker y esta pantalla. Sirve para saber de un vistazo qué copia se está
 // usando cuando algo no cuadra. Lo comprueba test/version.test.js.
-const WHATAKA_BUILD = '95';
+const WHATAKA_BUILD = '96';
 
 const AVISO_LLAMADAS_CLAVE = 'whataka-aviso-llamadas-oculto';
 const AVISO_LLAMADAS_DIAS = 3;
@@ -5054,13 +5096,38 @@ async function showDiagnostico() {
       <span class="diag-dot ${f.estado}"></span>
       <div><strong>${escapeHtml(f.nombre)}</strong><p>${escapeHtml(f.detalle)}</p></div>
     </div>`).join('');
+  const filaPrueba = `
+    <div class="diag-row">
+      <span class="diag-dot" id="diag-ice-dot"></span>
+      <div style="flex:1;">
+        <strong>Prueba de llamada</strong>
+        <p id="diag-ice-texto">Comprueba si tu red deja conectar una llamada ahora mismo.</p>
+      </div>
+      <button class="ghost-btn" id="diag-ice-probar" style="flex-shrink:0;">Probar</button>
+    </div>`;
   const informe = `Whataka ${WHATAKA_BUILD}\n${filas.map((f) => `${f.estado.toUpperCase()} · ${f.nombre}: ${f.detalle}`).join('\n')}`;
   $('#modal-body').innerHTML = `
     ${html}
+    ${filaPrueba}
     <div class="modal-btn-row">
       <button class="ghost-btn" id="diag-copy">Copiar informe</button>
       <button class="primary-btn" id="diag-close">Cerrar</button>
     </div>`;
+  $('#diag-ice-probar').addEventListener('click', async () => {
+    const boton = $('#diag-ice-probar');
+    const texto = $('#diag-ice-texto');
+    const punto = $('#diag-ice-dot');
+    boton.disabled = true;
+    boton.textContent = 'Probando…';
+    texto.textContent = 'Reuniendo candidatos de tu red (tarda unos segundos)…';
+    const resultado = await pruebaIce();
+    const { estado, texto: explicacion } = LL.veredictoIce(resultado);
+    punto.className = `diag-dot ${estado}`;
+    const detalle = resultado.sinWebrtc ? '' : ` Candidatos: ${resultado.tipos.join(', ') || 'ninguno'}.`;
+    texto.textContent = explicacion + detalle;
+    boton.disabled = false;
+    boton.textContent = 'Repetir';
+  });
   $('#diag-close').addEventListener('click', closeModal);
   $('#diag-copy').addEventListener('click', async () => {
     try {

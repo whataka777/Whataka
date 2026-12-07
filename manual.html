@@ -491,6 +491,26 @@ y el permiso de batería de Android. El botón <strong>Probar repique y
 vibración</strong> hace sonar el tono elegido y vibra para que sepas si el
 teléfono está configurado.</p>
 
+<h3>Si la llamada no conecta</h3>
+<p>Una llamada puede sonar y quedarse en «Conectando» sin audio ni vídeo. Casi
+siempre es la red: para hablar directamente, los dos teléfonos tienen que poder
+abrirse un camino, y las redes móviles o los routers estrictos no lo permiten.
+Para saberlo con certeza, abre <strong>Ajustes → DIAGNÓSTICO</strong> y toca
+<strong>Probar</strong> en la fila «Prueba de llamada». La app reúne candidatos
+de tu red de verdad y te dice qué esperar:</p>
+<ul>
+  <li><strong>Hay repetidor (TURN):</strong> la llamada conecta aunque la red sea
+      estricta.</li>
+  <li><strong>Solo conexión directa:</strong> funcionará en muchas redes Wi-Fi,
+      pero puede fallar con datos móviles.</li>
+  <li><strong>Solo misma Wi-Fi:</strong> sin repetidor ni dirección pública, los
+      dos teléfonos tienen que estar en la misma red.</li>
+</ul>
+<p>El repetidor TURN se configura en el relé con las variables
+<code>ICE_TURN_URL</code>, <code>ICE_TURN_USERNAME</code> e
+<code>ICE_TURN_CREDENTIAL</code>. Mientras no esté, el audio y el vídeo van
+directos de un teléfono a otro, sin pasar por ningún servidor.</p>
+
 <h2 id="efectos"><span class="num">7</span> Efectos de vídeo</h2>
 <p>En una videollamada, toca el lápiz de la barra inferior para abrir el panel de efectos. Lo que eliges se dibuja en un lienzo y se envía al otro lado dentro de la llamada cifrada.</p>
 <ul>
