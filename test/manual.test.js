@@ -26,9 +26,9 @@ test('el manual está en español y tiene las dieciocho secciones', () => {
 test('el manual explica lo que de verdad hace la cuenta', () => {
   assert.match(manual, /wt1/);
   assert.match(manual, /WHATAKA-CUENTA-1\./);
-  assert.match(manual, /80002/);
+  assert.match(manual, /137/);
   assert.match(manual, /QuickSwap/);
-  assert.match(manual, /red de pruebas/);
+  assert.match(manual, /0xe3664ce4a9e2919c830e626c4d090cb6ef4ab130/);
 });
 
 test('el manual está ilustrado', () => {

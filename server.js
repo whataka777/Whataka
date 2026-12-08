@@ -30,7 +30,7 @@ const REQUIRE_IDENTITY = process.env.REQUIRE_IDENTITY !== '0';
 // Configuración de minería on-chain. Si falta la clave del firmante o la
 // dirección del contrato, el relé sigue funcionando (chat y presencia), pero
 // el endpoint de vales responde 503.
-const CHAIN_ID = Number(process.env.CHAIN_ID) || 80002; // Polygon Amoy por defecto
+const CHAIN_ID = Number(process.env.CHAIN_ID) || 137; // Polygon real por defecto
 const MINING_CONTRACT = (process.env.MINING_CONTRACT || '').trim();
 const REPORT_SIGNER_KEY = (process.env.REPORT_SIGNER_KEY || '').trim();
 const VOUCHER_TTL_SECONDS = Number(process.env.VOUCHER_TTL_SECONDS) || 600;

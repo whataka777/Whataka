@@ -2280,11 +2280,11 @@ function verReferidos() {
 const DONACION_PAYPAL = 'https://www.paypal.me/whataka';
 
 // Donaciones en WTK: transferencia ERC-20 directa, sin custodia.
-const WTK_CONTRACT = '0x57C997a406a0295dEb8A16117969873AAf4B41Fb';
+const WTK_CONTRACT = '0xE3664CE4A9e2919c830E626C4D090cb6EF4AB130';
 
-// Dirección del token WTK en uso. Se prefiere la que anuncia el relé (así al
-// pasar de Amoy a Polygon real solo hay que cambiar MINING_CONTRACT en Render,
-// sin tocar la app). Si el relé aún no responde, se usa la de Amoy.
+// Dirección del token WTK en uso. Se prefiere la que anuncia el relé (así un
+// cambio de contrato se hace en Render sin tocar la app). Si el relé aún no
+// responde, se usa la de Polygon real.
 function tokenWtk() {
   const cfg = state.miningConfig;
   return (cfg && cfg.contract) ? cfg.contract : WTK_CONTRACT;
@@ -2293,7 +2293,7 @@ function tokenWtk() {
 // Red donde vive el WTK, según el relé.
 function redWtk() {
   const cfg = state.miningConfig;
-  const id = cfg ? Number(cfg.chainId) : 80002;
+  const id = cfg ? Number(cfg.chainId) : 137;
   return KNOWN_CHAINS[id] || { name: `red ${id}`, chainId: id };
 }
 
@@ -2543,8 +2543,8 @@ async function conectarCarteraSala() {
 async function verEnviarWtk() {
   const api = window.WhaTakaDonaciones;
   if (!api) return;
-  // Necesitamos la config del relé para saber en qué red está el WTK (Amoy o
-  // Polygon real) y pintar el aviso correcto.
+  // Necesitamos la config del relé para saber en qué red está el WTK y pintar el
+  // aviso correcto.
   await loadMiningConfig();
   const botones = api.IMPORTES_WTK.map((imp) => `
     <button class="btn-donar-wtk" data-wtk="${imp}"
@@ -5245,7 +5245,7 @@ async function activarAvisosPush() {
 // Un solo número para todo: el de las URL de index.html, la caché del service
 // worker y esta pantalla. Sirve para saber de un vistazo qué copia se está
 // usando cuando algo no cuadra. Lo comprueba test/version.test.js.
-const WHATAKA_BUILD = '108';
+const WHATAKA_BUILD = '109';
 
 const AVISO_LLAMADAS_CLAVE = 'whataka-aviso-llamadas-oculto';
 const AVISO_LLAMADAS_DIAS = 3;

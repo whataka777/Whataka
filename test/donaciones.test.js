@@ -153,9 +153,9 @@ test('la sala tiene textos de cabecera y aviso legal', () => {
   assert.ok(/no es una inversi[oó]n/i.test(d.SALA_TEXTO.avisoLegal));
 });
 
-test('la red del WTK es Polygon Amoy (cadena 80002)', () => {
-  assert.strictEqual(d.RED_WTK.chainId, 80002);
-  assert.ok(/amoy/i.test(d.RED_WTK.nombre));
+test('la red del WTK es Polygon (cadena 137)', () => {
+  assert.strictEqual(d.RED_WTK.chainId, 137);
+  assert.match(d.RED_WTK.nombre, /^polygon$/i);
 });
 
 test('el DEX apunta a un intercambio y avisa de que lo hace el usuario', () => {
