@@ -61,6 +61,7 @@ test.after(() => {
 
 test('el diagnóstico dice qué variables faltan sin enseñar valores', () => {
   const config = persistencia.diagnostico();
+  assert.deepEqual(persistencia.info().config, config, 'info() lleva el diagnóstico');
   assert.equal(config.s3Endpoint, true);
   assert.equal(config.s3Bucket, true);
   assert.equal(config.s3AccessKey, true);
