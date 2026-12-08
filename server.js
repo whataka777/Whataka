@@ -13,6 +13,7 @@ const express = require('express');
 const { ethers } = require('ethers');
 const { WebSocketServer } = require('ws');
 const voucher = require('./lib/voucher');
+const valePendiente = require('./lib/vale-pendiente');
 const donaciones = require('./lib/donaciones');
 const referidos = require('./lib/referidos');
 const push = require('./lib/push');
@@ -122,6 +123,7 @@ function miningEntry(peerId) {
       claimed: { relay: 0n, uptime: 0n, call: 0n },
       claimCount: 0,
       lastClaimAt: 0,
+      vale: null,
     };
     mining.set(peerId, entry);
   }
@@ -261,6 +263,7 @@ function serializarMining(entry) {
     },
     claimCount: Number(entry.claimCount) || 0,
     lastClaimAt: Number(entry.lastClaimAt) || 0,
+    vale: entry.vale || null,
   };
 }
 
@@ -318,6 +321,7 @@ async function cargarEstadoPersistido() {
       },
       claimCount: Number(e.claimCount) || 0,
       lastClaimAt: Number(e.lastClaimAt) || 0,
+      vale: e.vale && typeof e.vale === 'object' ? e.vale : null,
     });
   }
   if (estado.push) push.importar(estado.push);
@@ -777,6 +781,16 @@ app.post('/api/mining/voucher', (req, res) => {
 
   const entry = miningEntry(peerId);
   const now = Math.floor(Date.now() / 1000);
+
+  // Si el vale anterior sigue vigente se devuelve ese mismo: el nodo pudo no
+  // llegar a enviar la transacción (sin gas, wallet cerrada) y no debe perder
+  // lo medido. Al caducar, sus unidades vuelven a estar pendientes.
+  const vigente = valePendiente.valeVigente(entry, now);
+  if (vigente) {
+    return res.json({ ...vigente, reutilizado: true, esperaSegundos: Number(vigente.deadline) - now });
+  }
+  valePendiente.liberarReservadas(entry);
+
   const waiting = entry.lastClaimAt + CLAIM_COOLDOWN_SECONDS - now;
   if (waiting > 0) {
     return res.status(429).json({
@@ -837,7 +851,7 @@ app.post('/api/mining/voucher', (req, res) => {
   metricas.inc('mining_claims_total');
   persistencia.programar(estadoParaGuardar);
 
-  res.json({
+  const vale = {
     ok: true,
     chainId: CHAIN_ID,
     contract: MINING_CONTRACT,
@@ -849,7 +863,10 @@ app.post('/api/mining/voucher', (req, res) => {
     rewardFormatted: voucher.formatReward(units),
     deadline,
     signature,
-  });
+  };
+  entry.vale = vale;
+  persistencia.programar(estadoParaGuardar);
+  res.json(vale);
 });
 
 // Lo que el relé ha medido para un nodo, sin firmar nada.

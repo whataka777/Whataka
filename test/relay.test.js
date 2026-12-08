@@ -442,15 +442,18 @@ test('el vale solo paga las unidades que mide el relé', async () => {
   );
   assert.equal(recovered, voucher.signerAddress(TEST_SIGNER_KEY));
 
-  // Un segundo vale inmediato choca con el enfriamiento.
+  // Pedirlo otra vez devuelve el MISMO vale: si la transacción no llegó a
+  // enviarse, el nodo no puede perder lo medido por volver a pedirlo.
   const again = await fetch(`${BASE}/api/mining/voucher`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ user: wallet.address, peerId }),
   });
-  assert.equal(again.status, 429);
-  const cooled = await again.json();
-  assert.ok(cooled.retryAfter > 0);
+  assert.equal(again.status, 200);
+  const repetido = await again.json();
+  assert.equal(repetido.reportHash, data.reportHash);
+  assert.equal(repetido.reutilizado, true);
+  assert.ok(repetido.esperaSegundos > 0);
 
   // Y otra cartera no puede cobrar el trabajo de este nodo.
   const otra = ethers.Wallet.createRandom();

@@ -5143,7 +5143,25 @@ async function sendMiningReport() {
       return;
     }
 
-    // 3. Pedimos al relé un vale por las unidades que él mismo ha medido.
+    // 3. Primero la cartera y el gas: el vale se firma para una transacción
+    // que hay que pagar, y sin POL el vale se quedaría sin usar.
+    let wallet = getWalletProvider();
+    if (!wallet) {
+      const addr = await connectWallet();
+      if (!addr) return;
+      wallet = getWalletProvider();
+    }
+    if (!wallet) throw new Error('no hay wallet Web3 disponible');
+    const provider = new ethers.BrowserProvider(wallet);
+    const pol = await provider.getBalance(state.wallet);
+    if (pol < ethers.parseEther('0.01')) {
+      const tiene = Number(ethers.formatEther(pol)).toFixed(4);
+      log.textContent = `Tu cartera tiene ${tiene} POL y la comisión en Polygon necesita unos 0.01. Envía POL a ${state.wallet} y vuelve a intentarlo.`;
+      toast('Falta POL para la comisión de red', 9000);
+      return;
+    }
+
+    // 4. Pedimos al relé un vale por las unidades que él mismo ha medido.
     log.textContent = 'Solicitando vale firmado al relé…';
     const pedirVale = () => fetch(`${RELAY_HTTP}/api/mining/voucher`, {
       method: 'POST',
@@ -5163,15 +5181,7 @@ async function sendMiningReport() {
     const voucherData = await voucherRes.json().catch(() => ({}));
     if (!voucherRes.ok) throw new Error(voucherData.error || `HTTP ${voucherRes.status}`);
 
-    // 4. Enviamos la transacción; la wallet firma y el contrato verifica el vale.
-    let wallet = getWalletProvider();
-    if (!wallet) {
-      const addr = await connectWallet();
-      if (!addr) return;
-      wallet = getWalletProvider();
-    }
-    if (!wallet) throw new Error('no hay wallet Web3 disponible');
-    const provider = new ethers.BrowserProvider(wallet);
+    // 5. Enviamos la transacción; la wallet firma y el contrato verifica el vale.
 
     // La wallet tiene que estar en la red del contrato, o la transacción iría a
     // la cadena equivocada (p. ej. Binance en BNB y el contrato en Polygon).
@@ -5226,6 +5236,11 @@ async function sendMiningReport() {
     if (/no hay unidades nuevas/i.test(msg)) {
       log.textContent = 'Todavía no hay actividad medida: deja la app abierta unos minutos o envía un mensaje, y vuelve a cobrar.';
       toast('Aún no hay nada que cobrar');
+      return;
+    }
+    if (/insufficient funds|insufficient_funds|funds for gas/i.test(msg)) {
+      log.textContent = 'La cartera no tiene POL para la comisión. El vale sigue guardado: en cuanto tengas POL, vuelve a pulsar cobrar y se usa el mismo.';
+      toast('Falta POL para la comisión de red', 9000);
       return;
     }
     log.textContent = `No se pudo reclamar: ${msg}`;
@@ -5372,7 +5387,7 @@ async function activarAvisosPush() {
 // Un solo número para todo: el de las URL de index.html, la caché del service
 // worker y esta pantalla. Sirve para saber de un vistazo qué copia se está
 // usando cuando algo no cuadra. Lo comprueba test/version.test.js.
-const WHATAKA_BUILD = '116';
+const WHATAKA_BUILD = '117';
 
 const AVISO_LLAMADAS_CLAVE = 'whataka-aviso-llamadas-oculto';
 const AVISO_LLAMADAS_DIAS = 3;
