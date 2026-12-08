@@ -1955,6 +1955,14 @@ async function refreshMiningStatus() {
     $('#m-uptime').textContent = data.units.uptime;
     $('#m-call').textContent = data.units.call;
     $('#m-premio').textContent = data.rewardFormatted;
+    // El relé dice si ESTE nodo tiene cartera. Sin ese dato el usuario cree que
+    // está vinculada (lo está en otro dispositivo) y el vale le llega vacío.
+    const sub = $('#wallet-address-sub');
+    if (sub && state.wallet) {
+      sub.textContent = data.wallet
+        ? `${shortPeer(state.wallet, 8, 4)} · Vinculada a este nodo`
+        : `${shortPeer(state.wallet, 8, 4)} · Sin vincular aquí: toca para firmar`;
+    }
   } catch {
     /* sin relé se muestran los números locales */
   }
@@ -5266,7 +5274,7 @@ async function activarAvisosPush() {
 // Un solo número para todo: el de las URL de index.html, la caché del service
 // worker y esta pantalla. Sirve para saber de un vistazo qué copia se está
 // usando cuando algo no cuadra. Lo comprueba test/version.test.js.
-const WHATAKA_BUILD = '114';
+const WHATAKA_BUILD = '115';
 
 const AVISO_LLAMADAS_CLAVE = 'whataka-aviso-llamadas-oculto';
 const AVISO_LLAMADAS_DIAS = 3;
