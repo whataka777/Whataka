@@ -349,26 +349,49 @@ test('GET /api/mining/config publica contrato y cadena', async () => {
   assert.equal(cfg.weights.call, 10);
 });
 
-async function registrarCarteraDePrueba(peerId, wallet) {
-  const donaciones = require('../lib/donaciones');
-  const signature = await wallet.signMessage(
-    donaciones.mensajeRegistroCartera(peerId, wallet.address),
+// Nodo con clave ECDSA de verdad: su Peer ID se deriva de su clave pública, así
+// que puede demostrar que es suyo al registrar la cartera.
+function nodoDePrueba() {
+  const { publicKey, privateKey } = crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' });
+  const spki = publicKey.export({ format: 'der', type: 'spki' });
+  const signPub = Buffer.from(spki).toString('base64');
+  const peerId = 'wt1' + require('../lib/referidos').base58(
+    crypto.createHash('sha256').update(spki).digest(),
   );
+  const firmar = (mensaje) => crypto.sign('sha256', Buffer.from(mensaje), {
+    key: privateKey,
+    dsaEncoding: 'ieee-p1363',
+  }).toString('base64');
+  return { peerId, signPub, firmar };
+}
+
+async function registrarCarteraDePrueba(nodo, wallet) {
+  const donaciones = require('../lib/donaciones');
+  const mensaje = donaciones.mensajeRegistroCartera(nodo.peerId, wallet.address);
+  const signature = await wallet.signMessage(mensaje);
   const res = await fetch(`${BASE}/api/wallets`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ peerId, address: wallet.address, signature }),
+    body: JSON.stringify({
+      peerId: nodo.peerId,
+      address: wallet.address,
+      signature,
+      signPub: nodo.signPub,
+      nodeSignature: nodo.firmar(mensaje),
+    }),
   });
   assert.equal(res.status, 200);
 }
+
+const NODO_MINERO = nodoDePrueba();
 
 test('el vale solo paga las unidades que mide el relé', async () => {
   const voucher = require('../lib/voucher');
   const { ethers } = require('ethers');
   const wallet = ethers.Wallet.createRandom();
-  const peerId = makePeerId('minero-honesto');
+  const peerId = NODO_MINERO.peerId;
   const otroId = makePeerId('receptor-honesto');
-  await registrarCarteraDePrueba(peerId, wallet);
+  await registrarCarteraDePrueba(NODO_MINERO, wallet);
 
   const a = await openSocket();
   const b = await openSocket();
@@ -443,7 +466,7 @@ test('el vale solo paga las unidades que mide el relé', async () => {
 });
 
 test('GET /api/mining/status publica lo medido y lo pendiente', async () => {
-  const peerId = makePeerId('minero-honesto');
+  const peerId = NODO_MINERO.peerId;
   const res = await fetch(`${BASE}/api/mining/status/${peerId}`);
   assert.equal(res.status, 200);
   const data = await res.json();
@@ -467,8 +490,9 @@ test('el vale exige que la cartera esté registrada por el nodo', async () => {
 test('el vale rechaza un nodo sin actividad medida', async () => {
   const { ethers } = require('ethers');
   const wallet = ethers.Wallet.createRandom();
-  const peerId = makePeerId('ocioso');
-  await registrarCarteraDePrueba(peerId, wallet);
+  const nodo = nodoDePrueba();
+  const peerId = nodo.peerId;
+  await registrarCarteraDePrueba(nodo, wallet);
   const res = await fetch(`${BASE}/api/mining/voucher`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -510,16 +534,22 @@ test('el registro de cartera acepta una firma válida del dueño', async () => {
   const { ethers } = require('ethers');
   const donaciones = require('../lib/donaciones');
   const wallet = ethers.Wallet.createRandom();
-  const peerId = makePeerId('cartera-valida');
+  const nodo = nodoDePrueba();
+  const peerId = nodo.peerId;
 
-  const signature = await wallet.signMessage(
-    donaciones.mensajeRegistroCartera(peerId, wallet.address),
-  );
+  const mensaje = donaciones.mensajeRegistroCartera(peerId, wallet.address);
+  const signature = await wallet.signMessage(mensaje);
 
   const res = await fetch(`${BASE}/api/wallets`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ peerId, address: wallet.address, signature }),
+    body: JSON.stringify({
+      peerId,
+      address: wallet.address,
+      signature,
+      signPub: nodo.signPub,
+      nodeSignature: nodo.firmar(mensaje),
+    }),
   });
   assert.equal(res.status, 200);
   const data = await res.json();
@@ -538,17 +568,23 @@ test('el registro rechaza una firma que no corresponde a la cartera', async () =
   const donaciones = require('../lib/donaciones');
   const dueño = ethers.Wallet.createRandom();
   const otro = ethers.Wallet.createRandom();
-  const peerId = makePeerId('cartera-ajena');
+  const nodo = nodoDePrueba();
+  const peerId = nodo.peerId;
 
   // `otro` firma el mensaje, pero decimos que la cartera es la de `dueño`.
-  const signature = await otro.signMessage(
-    donaciones.mensajeRegistroCartera(peerId, dueño.address),
-  );
+  const mensaje = donaciones.mensajeRegistroCartera(peerId, dueño.address);
+  const signature = await otro.signMessage(mensaje);
 
   const res = await fetch(`${BASE}/api/wallets`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ peerId, address: dueño.address, signature }),
+    body: JSON.stringify({
+      peerId,
+      address: dueño.address,
+      signature,
+      signPub: nodo.signPub,
+      nodeSignature: nodo.firmar(mensaje),
+    }),
   });
   assert.equal(res.status, 400);
 });
@@ -558,17 +594,68 @@ test('el registro rechaza una firma que apunta a otro Peer ID', async () => {
   const donaciones = require('../lib/donaciones');
   const wallet = ethers.Wallet.createRandom();
 
+  const nodo = nodoDePrueba();
+
   // La firma vale para otro Peer ID, así que no debe valer aquí.
   const signature = await wallet.signMessage(
     donaciones.mensajeRegistroCartera(makePeerId('otro-peer'), wallet.address),
+  );
+  const mensaje = donaciones.mensajeRegistroCartera(nodo.peerId, wallet.address);
+
+  const res = await fetch(`${BASE}/api/wallets`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      peerId: nodo.peerId,
+      address: wallet.address,
+      signature,
+      signPub: nodo.signPub,
+      nodeSignature: nodo.firmar(mensaje),
+    }),
+  });
+  assert.equal(res.status, 400);
+});
+
+test('el registro rechaza una cartera para un nodo que no es tuyo', async () => {
+  const { ethers } = require('ethers');
+  const donaciones = require('../lib/donaciones');
+  const wallet = ethers.Wallet.createRandom();
+  const victima = nodoDePrueba(); // el nodo que de verdad mina
+  const atacante = nodoDePrueba(); // otro nodo cualquiera
+
+  const mensaje = donaciones.mensajeRegistroCartera(victima.peerId, wallet.address);
+  const res = await fetch(`${BASE}/api/wallets`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      peerId: victima.peerId,
+      address: wallet.address,
+      signature: await wallet.signMessage(mensaje),
+      signPub: atacante.signPub,
+      nodeSignature: atacante.firmar(mensaje),
+    }),
+  });
+  assert.equal(res.status, 400);
+  const data = await res.json();
+  assert.match(data.error, /no corresponde a esa clave/);
+});
+
+test('el registro exige la firma del nodo', async () => {
+  const { ethers } = require('ethers');
+  const donaciones = require('../lib/donaciones');
+  const wallet = ethers.Wallet.createRandom();
+  const nodo = nodoDePrueba();
+  const signature = await wallet.signMessage(
+    donaciones.mensajeRegistroCartera(nodo.peerId, wallet.address),
   );
 
   const res = await fetch(`${BASE}/api/wallets`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ peerId: makePeerId('cartera-cross'), address: wallet.address, signature }),
+    body: JSON.stringify({ peerId: nodo.peerId, address: wallet.address, signature }),
   });
   assert.equal(res.status, 400);
+  assert.match((await res.json()).error, /firma del nodo/);
 });
 
 test('el registro rechaza Peer ID, cartera o firma mal formados', async () => {

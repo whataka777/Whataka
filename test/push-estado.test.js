@@ -7,7 +7,12 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
+const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
+
+// Estado propio y vacío: si no, el relé carga lo que dejaron ejecuciones previas.
+const DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'whataka-avisos-'));
 
 const PUERTO = 12345 + Math.floor(Math.random() * 200);
 const BASE = `http://127.0.0.1:${PUERTO}`;
@@ -19,7 +24,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function arranca() {
   servidor = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
-    env: { ...process.env, PORT: String(PUERTO), NODE_ENV: 'test' },
+    env: { ...process.env, PORT: String(PUERTO), NODE_ENV: 'test', DATA_DIR },
     stdio: 'ignore',
   });
   for (let intento = 0; intento < 60; intento += 1) {
@@ -35,7 +40,10 @@ async function arranca() {
 }
 
 test.before(arranca);
-test.after(() => { if (servidor) servidor.kill(); });
+test.after(() => {
+  if (servidor) servidor.kill();
+  fs.rmSync(DATA_DIR, { recursive: true, force: true });
+});
 
 test('el estado de avisos empieza en cero y cuenta lo que se registra', async () => {
   const vacio = await fetch(`${BASE}/api/push/estado?peerId=${PEER}`).then((r) => r.json());

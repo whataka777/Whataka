@@ -249,3 +249,24 @@ reales (`host`, `srflx`, `relay`) y los interpreta con `veredictoIce` de
 El repositorio se despliega en Render desde `main`. La credencial de git que da
 el entorno es de solo lectura (403 al crear ramas y al empujar), así que los
 cambios se entregan como parche con `git format-patch origin/main --stdout`.
+
+## Minería WTK (estado y límites)
+
+El relé mide la actividad (`relay` por sobre reenviado, `uptime` por minuto
+conectado, `call` por llamada). `store` y `reputation` están en el contrato pero
+el relé **no** los paga: valen 0 siempre, así que la app no los muestra como si
+sumaran. El importe lo decide el contrato (`rewardFor`, 0,001 WTK por punto, con
+halving) y el tope por vale son 5 WTK cada 10 minutos.
+
+El vale se firma con `REPORT_SIGNER_KEY`; el firmante tiene que coincidir con
+`reportSigner()` del contrato desplegado (`0x57C9…41Fb` en Amoy). Comprobado con
+`eth_call` a `claimMiningReward`: la firma se acepta y el pago pasaría.
+
+`POST /api/wallets` exige ahora la firma de la clave del nodo (`signPub` +
+`nodeSignature`) y comprueba que el Peer ID salga de esa clave. Sin eso,
+cualquiera podía registrar su cartera para el Peer ID de otro y cobrar sus
+unidades.
+
+Límite conocido: en el plan gratuito de Render el disco se borra en cada
+despliegue, así que las unidades sin cobrar vuelven a cero. Con disco persistente
+(`render.persistente.yaml`) se conservan.

@@ -625,18 +625,27 @@ es el que mide, no tu teléfono, así que no se puede inflar desde la app.</p>
 <table>
   <tr><th>Qué se mide</th><th>Peso</th><th>En cristiano</th></tr>
   <tr><td>Llamadas (<code>call</code>)</td><td>10</td><td>Peso máximo: las llamadas son lo más caro de servir</td></tr>
-  <tr><td>Almacenamiento (<code>store</code>)</td><td>8</td><td>Guardar y reenviar mensajes de otros</td></tr>
-  <tr><td>Relé (<code>relay</code>)</td><td>5</td><td>Estar disponible para pasar mensajes</td></tr>
-  <tr><td>Reputación (<code>reputation</code>)</td><td>3</td><td>Portarse bien: sin spam ni cortes raros</td></tr>
-  <tr><td>Tiempo conectado (<code>uptime</code>)</td><td>1</td><td>Minutos con la app abierta</td></tr>
+  <tr><td>Mensajes reenviados (<code>relay</code>)</td><td>5</td><td>Mensajes que el relé pasa por ti</td></tr>
+  <tr><td>Tiempo conectado (<code>uptime</code>)</td><td>1</td><td>Minutos con la app abierta y conectada</td></tr>
+  <tr><td>Almacenamiento (<code>store</code>)</td><td>—</td><td>Reservado: el relé todavía no lo paga</td></tr>
+  <tr><td>Reputación (<code>reputation</code>)</td><td>—</td><td>Reservado: el relé todavía no lo paga</td></tr>
 </table>
 
-<p>El <strong>Score WTK</strong> que ves en la pantalla de minería es la suma de
-esas cinco unidades multiplicadas por su peso. Cuando pulsas <strong>Minar</strong>,
-la app pide al relé un <em>vale firmado</em> por ese score; el vale se manda al
-contrato en Polygon y el contrato paga el WTK a tu cartera. Tres candados de
-seguridad: el vale lo firma el relé (no tú), caduca, y el contrato comprueba la
-firma antes de pagar.</p>
+<p>Hoy se pagan tres cosas: <strong>llamadas</strong>, <strong>mensajes
+reenviados</strong> y <strong>minutos conectado</strong>. Cada punto vale
+<strong>0,001 WTK</strong>. En la pantalla de minería ves esas tres cifras y los
+<strong>WTK pendientes</strong>, que es lo que el relé pagaría en ese momento.</p>
+
+<p>Cuando pulsas <strong>Firmar y reclamar WTK on-chain</strong>, la app pide al
+relé un <em>vale firmado</em> con las unidades que el relé ha medido; el vale se
+manda al contrato en Polygon y el contrato paga el WTK a tu cartera. Tres candados
+de seguridad: el vale lo firma el relé (no tú), caduca, y el contrato comprueba la
+firma antes de pagar. Además, tu cartera tiene que estar registrada por tu nodo:
+el relé pide la firma de la clave del nodo, así que nadie puede apuntar su cartera
+al Peer ID de otro para cobrar lo que ese nodo ha minado.</p>
+
+<p>Dos límites: un vale cada <strong>10 minutos</strong> y un máximo de
+<strong>5 WTK</strong> por vale (lo que sobre se queda pendiente para la próxima).</p>
 
 <figure>
   <svg viewBox="0 0 720 300" role="img" aria-label="Flujo de la minería: cinco fuentes medidas por el relé, un vale firmado y el pago en la cadena">
@@ -690,9 +699,10 @@ firma antes de pagar.</p>
   <li>Abre la app y úsala con normalidad: llama, chatea, deja que otros te
       encuentren. Eso sube tus unidades.</li>
   <li>Conecta tu cartera (capítulo 7). Sin cartera no hay dónde pagarte.</li>
-  <li>Entra en la pantalla de minería y mira tu <strong>Score WTK</strong>.</li>
-  <li>Pulsa <strong>Minar</strong>. La app pide el vale, se abre tu cartera y
-      confirmas la transacción. Pagas solo la comisión de red de Polygon.</li>
+  <li>Entra en la pantalla de minería y mira tus <strong>WTK pendientes</strong>.</li>
+  <li>Pulsa <strong>Firmar y reclamar WTK on-chain</strong>. La app pide el vale,
+      se abre tu cartera y confirmas la transacción. Pagas solo la comisión de red
+      de Polygon.</li>
 </ol>
 
 <div class="aviso bien"><b>Estado actual: la minería ya paga, en la red de pruebas</b>

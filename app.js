@@ -45,9 +45,6 @@ const STORE = {
   repique: 'whataka.repique',
 };
 
-// Pesos de minería: idénticos a los del contrato WhaTakaMiningRewards.
-const WEIGHTS = { relay: 5n, store: 8n, uptime: 1n, call: 10n, reputation: 3n };
-
 // ABI mínima del contrato para reclamar la recompensa.
 const MINING_ABI = [
   'function claimMiningReward(bytes32 reportHash, uint256 relayUnits, uint256 storeUnits, uint256 uptimeUnits, uint256 callUnits, uint256 reputationUnits, uint256 deadline, bytes signature)',
@@ -481,7 +478,6 @@ const state = {
   connected: false,
   startedAt: Date.now(),
   relayUnits: 0,
-  storeUnits: 0,
   pendingKeys: new Map(),
   relayIntentos: 0,
   // Web3
@@ -1927,23 +1923,12 @@ function miningUnits() {
   };
 }
 
-function miningScore(units) {
-  return units.relay * WEIGHTS.relay
-    + units.store * WEIGHTS.store
-    + units.uptime * WEIGHTS.uptime
-    + units.call * WEIGHTS.call
-    + units.reputation * WEIGHTS.reputation;
-}
-
 function renderMining() {
   const units = miningUnits();
-  state.storeUnits = Number(units.store);
-  const score = miningScore(units);
 
-  $('#m-relay').textContent = String(state.relayUnits);
+  $('#m-relay').textContent = String(units.relay);
   $('#m-uptime').textContent = String(units.uptime);
-  $('#m-store').textContent = String(units.store);
-  $('#m-score').textContent = score.toString();
+  $('#m-call').textContent = String(units.call);
 
   const badge = $('#node-status');
   if (state.connected) {
@@ -1968,8 +1953,8 @@ async function refreshMiningStatus() {
     const data = await res.json();
     $('#m-relay').textContent = data.units.relay;
     $('#m-uptime').textContent = data.units.uptime;
-    $('#m-store').textContent = data.units.store;
-    $('#m-score').textContent = data.score;
+    $('#m-call').textContent = data.units.call;
+    $('#m-premio').textContent = data.rewardFormatted;
   } catch {
     /* sin relé se muestran los números locales */
   }
@@ -2351,10 +2336,19 @@ async function registrarCartera(address) {
     const signer = await provider.getSigner();
     const mensaje = api.mensajeRegistroCartera(state.identity.peerId, address);
     const signature = await signer.signMessage(mensaje);
+    // El relé exige además la firma del nodo: así nadie apunta su cartera al
+    // Peer ID de otro para cobrar lo que ese nodo ha minado.
+    const nodeSignature = state.signKey ? await signText(state.signKey, mensaje) : '';
     const res = await fetch(`${RELAY_HTTP}/api/wallets`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ peerId: state.identity.peerId, address, signature }),
+      body: JSON.stringify({
+        peerId: state.identity.peerId,
+        address,
+        signature,
+        signPub: state.identity.signPub,
+        nodeSignature,
+      }),
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
@@ -5251,7 +5245,7 @@ async function activarAvisosPush() {
 // Un solo número para todo: el de las URL de index.html, la caché del service
 // worker y esta pantalla. Sirve para saber de un vistazo qué copia se está
 // usando cuando algo no cuadra. Lo comprueba test/version.test.js.
-const WHATAKA_BUILD = '107';
+const WHATAKA_BUILD = '108';
 
 const AVISO_LLAMADAS_CLAVE = 'whataka-aviso-llamadas-oculto';
 const AVISO_LLAMADAS_DIAS = 3;

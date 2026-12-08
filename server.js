@@ -565,7 +565,7 @@ app.get('/api/donations/config', (req, res) => {
 
 app.post('/api/wallets', async (req, res) => {
   const body = req.body || {};
-  const { peerId, address, signature } = body;
+  const { peerId, address, signature, signPub, nodeSignature } = body;
 
   if (!validatePeerId(peerId)) {
     return res.status(400).json({ error: 'peerId inválido' });
@@ -578,6 +578,34 @@ app.post('/api/wallets', async (req, res) => {
   }
 
   const message = donaciones.mensajeRegistroCartera(peerId, address);
+
+  // Firma del nodo: sin ella cualquiera podría apuntar su cartera al Peer ID de
+  // otro y cobrar las unidades que ese nodo ha minado.
+  if (typeof signPub !== 'string' || !signPub || typeof nodeSignature !== 'string' || !nodeSignature) {
+    return res.status(400).json({ error: 'falta la firma del nodo' });
+  }
+  if (peerIdDeSignPub(signPub) !== peerId) {
+    return res.status(400).json({ error: 'el Peer ID no corresponde a esa clave' });
+  }
+  let nodoOk = false;
+  try {
+    const key = crypto.createPublicKey({
+      key: Buffer.from(signPub, 'base64'),
+      format: 'der',
+      type: 'spki',
+    });
+    nodoOk = crypto.verify(
+      'sha256',
+      Buffer.from(message),
+      { key, dsaEncoding: 'ieee-p1363' },
+      Buffer.from(nodeSignature, 'base64'),
+    );
+  } catch {
+    nodoOk = false;
+  }
+  if (!nodoOk) {
+    return res.status(400).json({ error: 'la firma del nodo no corresponde a ese Peer ID' });
+  }
 
   let recovered;
   try {
