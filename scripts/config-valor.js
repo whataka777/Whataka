@@ -13,7 +13,7 @@
  *
  * Todas son onlyOwner. El script simula cada llamada (staticCall) antes de
  * enviarla, fija el nonce explícito (encadenar tx seguidas revienta en algunos
- * nodos) y respeta el mínimo de gasPrice de Amoy (25 gwei).
+ * nodos) y respeta el mínimo de gasPrice de Polygon (25 gwei).
  *
  * Uso:
  *   RPC_URL=... OWNER_KEY=0x... node scripts/config-valor.js
@@ -34,7 +34,7 @@ const ABI = [
 ];
 
 async function main() {
-  const RPC_URL = process.env.RPC_URL || 'https://polygon-amoy-bor-rpc.publicnode.com';
+  const RPC_URL = process.env.RPC_URL || 'https://polygon-bor-rpc.publicnode.com';
   const CONTRACT = process.env.WTK_CONTRACT || '0x57C997a406a0295dEb8A16117969873AAf4B41Fb';
   const KEY = (process.env.OWNER_KEY || '').trim();
   const DRY_RUN = process.env.DRY_RUN === '1';

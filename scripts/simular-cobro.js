@@ -14,8 +14,8 @@ const artefacto = require('../contracts/artifacts/WhaTakaTTC.json');
 
 const CONTRATO = process.argv[2];
 const USUARIO = process.argv[3] || '0x8416Ca157c5f24c188F06673eBF37FB902B767c2';
-const RPC = process.env.RPC_URL || 'https://polygon-amoy-bor-rpc.publicnode.com';
-const CADENA = Number(process.env.CHAIN_ID || 80002);
+const RPC = process.env.RPC_URL || 'https://polygon-bor-rpc.publicnode.com';
+const CADENA = Number(process.env.CHAIN_ID || 137);
 const CLAVE = process.env.REPORT_SIGNER_KEY;
 
 if (!CONTRATO || !CLAVE) {

@@ -3,7 +3,7 @@
 /* Despliega el contrato de minería de Whataka sin depender de Remix.
  *
  * Uso:
- *   RPC_URL="https://polygon-amoy-bor-rpc.publicnode.com" \
+ *   RPC_URL="https://polygon-bor-rpc.publicnode.com" \
  *   DEPLOYER_KEY="0x..." \
  *   REPORT_SIGNER_ADDRESS="0x..." \
  *   node scripts/deploy.js

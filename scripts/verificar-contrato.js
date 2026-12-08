@@ -12,8 +12,8 @@ const { ethers } = require('ethers');
 const artefacto = require('../contracts/artifacts/WhaTakaTTC.json');
 
 const DIRECCION = process.argv[2];
-const RPC = process.env.RPC_URL || 'https://polygon-amoy-bor-rpc.publicnode.com';
-const CADENA = Number(process.env.CHAIN_ID || 80002);
+const RPC = process.env.RPC_URL || 'https://polygon-bor-rpc.publicnode.com';
+const CADENA = Number(process.env.CHAIN_ID || 137);
 
 if (!DIRECCION || !/^0x[0-9a-fA-F]{40}$/.test(DIRECCION)) {
   console.error('Falta la dirección. Uso: node scripts/verificar-contrato.js 0x...');

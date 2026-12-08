@@ -5,7 +5,7 @@
  *
  *   node scripts/validar-token.cjs [dirección]
  *
- * Por defecto valida el token Whataka WTK de Polygon Amoy. Si existe la clave
+ * Por defecto valida el token Whataka WTK de Polygon. Si existe la clave
  * del oráculo en /workspace/.whataka-keys/signer.key, además simula un cobro
  * (eth_call) para comprobar que el pago funcionaría de verdad.
  */
@@ -13,9 +13,9 @@
 const { ethers } = require('ethers');
 const fs = require('node:fs');
 
-const CONTRACT = process.argv[2] || '0x7FC7502fC87e36ab08846C193264182805b5F536';
+const CONTRACT = process.argv[2] || '0xE3664CE4A9e2919c830E626C4D090cb6EF4AB130';
 const SIGNER_KEY_FILE = '/workspace/.whataka-keys/signer.key';
-const CHAIN = 80002;
+const CHAIN = 137;
 
 const RPCS = {
   137: 'https://polygon-bor-rpc.publicnode.com',
@@ -57,7 +57,7 @@ async function main() {
   console.log(SEP);
 
   console.log('PASO 1 y 2 — ¿Existe el contrato? (eth_getCode)');
-  for (const chain of [80002, 137, 56, 1]) {
+  for (const chain of [137, 80002, 56, 1]) {
     const n = await codeLen(chain, CONTRACT);
     const ok = typeof n === 'number' && n > 0;
     const detalle = typeof n === 'number' ? (n ? `${n} chars de bytecode` : '0x → NO existe') : n;
