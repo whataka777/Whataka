@@ -16,6 +16,14 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      # Si el commit es una copia vieja del repositorio, no se publica.
+      - name: Comprobar versión, caché y archivos enormes
+        run: bash scripts/verificar-version.sh
+
       - name: Disparar despliegue en Render
         env:
           RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}

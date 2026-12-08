@@ -270,3 +270,8 @@ unidades.
 Límite conocido: en el plan gratuito de Render el disco se borra en cada
 despliegue, así que las unidades sin cobrar vuelven a cero. Con disco persistente
 (`render.persistente.yaml`) se conservan.
+
+`scripts/verificar-version.sh` corre antes de desplegar el relé y en su propio
+workflow: falla si `WHATAKA_BUILD` baja, si `index.html` y `sw.js` no piden esa
+misma versión, o si el commit añade un archivo de más de 2 MB. Existe porque un
+"Add files via upload" con una copia vieja (v88) pisó el repositorio.
