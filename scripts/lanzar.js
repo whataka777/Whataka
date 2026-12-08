@@ -21,6 +21,9 @@
  *   DEPLOYER_KEY           (obligatoria) clave privada que paga el gas y queda dueña.
  *   REPORT_SIGNER_ADDRESS  dirección del oráculo. Si no se da, se usa la del
  *                          despliegador (menos seguro: el dueño firmaría los vales).
+ *   OWNER_FINAL            si se da, al terminar el dueño del contrato pasa a esa
+ *                          dirección (útil cuando el gas lo paga una wallet
+ *                          desechable y el dueño debe ser la cuenta real).
  *   RPC_URL                por defecto el RPC público de Polygon mainnet.
  *   DRY_RUN=1              solo estima el gas; no envía ninguna transacción.
  *   INITIAL_SUPPLY, HALVING_SECONDS, REWARD_FACTOR, ANNUAL_MINT_CAP  ver deploy.js.
@@ -80,6 +83,16 @@ async function main() {
   } catch {
     console.error(`REPORT_SIGNER_ADDRESS no es una dirección válida (checksum EIP-55): ${signerAddress}`);
     process.exit(1);
+  }
+
+  let ownerFinal = (process.env.OWNER_FINAL || '').trim();
+  if (ownerFinal) {
+    try {
+      ownerFinal = ethers.getAddress(ownerFinal);
+    } catch {
+      console.error(`OWNER_FINAL no es una dirección válida: ${ownerFinal}`);
+      process.exit(1);
+    }
   }
 
   const ttcArt = artifact('WhaTakaTTC');
@@ -194,11 +207,20 @@ async function main() {
   }
   console.log('      ✅ Oferta congelada; nadie (ni tú) puede acuñar más.');
 
+  if (ownerFinal) {
+    console.log(`\n[3/3] Pasando la propiedad del contrato a ${ownerFinal}…`);
+    const c = new ethers.Contract(tokenAddress, ['function transferOwnership(address)', 'function owner() view returns (address)'], wallet);
+    const tx = await c.transferOwnership(ownerFinal, { gasLimit: 120000n });
+    await tx.wait();
+    console.log('      ✅ Dueño ahora:', await c.owner());
+  }
+
   // ── 5) Resumen y variables para Render ───────────────────────────────
   const record = {
     chainId: Number(net.chainId),
     token: tokenAddress,
     reportSigner: signerAddress,
+    owner: ownerFinal || wallet.address,
     totalSupply: ethers.formatUnits(await t.totalSupply(), 18),
     deployedAt: new Date().toISOString(),
   };
