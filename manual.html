@@ -708,13 +708,15 @@ al Peer ID de otro para cobrar lo que ese nodo ha minado.</p>
 <div class="aviso bien"><b>La minería ya paga en Polygon de verdad</b>
 El contrato vive en Polygon (cadena 137), en la dirección
 <span class="mono">0xe3664ce4a9e2919c830e626c4d090cb6ef4ab130</span>, y tiene
-<strong>100.000.000 wtk</strong> dentro como fondo para pagar. La oferta está
-congelada: nadie, ni el dueño, puede acuñar más. Los wtk que cobres son reales.
+<strong>100.000.000 wtk</strong> dentro como fondo para pagar. La emisión está
+cerrada: el tope de acuñación vale cero, así que hoy no se puede crear ni un wtk
+más; y si algún día esa cifra cambiara, el cambio quedaría escrito en la cadena
+para que cualquiera lo vea. Los wtk que cobres son reales.
 
 <table>
   <tr><th>Concepto</th><th>Valor</th></tr>
   <tr><td>Recompensa inicial</td><td>0,001 wtk por punto</td></tr>
-  <tr><td>Tope por cobro</td><td>5 wtk</td></tr>
+  <tr><td>Tope por cobro</td><td>5 wtk (el relé no firma vales más grandes)</td></tr>
   <tr><td>Espera entre cobros</td><td>10 minutos</td></tr>
   <tr><td>Halving</td><td>la recompensa se parte a la mitad cada año</td></tr>
 </table>
@@ -1085,7 +1087,7 @@ mirar y cuándo.</p>
 <h3>Lo que ya está hecho</h3>
 <table>
   <tr><th>Pieza</th><th>Estado</th></tr>
-  <tr><td>El contrato del token y de la minería, con halving y oferta congelada</td><td>Desplegado el 8 de diciembre en Polygon: <span class="mono">0xe366…b130</span></td></tr>
+  <tr><td>El contrato del token y de la minería, con halving y emisión cerrada</td><td>Desplegado el 8 de diciembre en Polygon: <span class="mono">0xe366…b130</span></td></tr>
   <tr><td>El vale firmado: el relé mide, firma y el contrato paga</td><td>Encendido. La firma del relé coincide con el firmante grabado en el contrato</td></tr>
   <tr><td>La pantalla de minería, el registro de cartera y la firma</td><td>Terminados y probados</td></tr>
   <tr><td>La sala de donaciones en wtk y el enlace al DEX</td><td>Terminados y probados</td></tr>
