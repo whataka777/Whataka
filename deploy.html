@@ -117,8 +117,25 @@
     <div id="st-verify" class="status hide"></div>
   </div>
 
+  <div class="card hide" id="card-freeze">
+    <h2>4 · Congelar la oferta (recomendado)</h2>
+    <p class="step" style="margin-bottom:8px">
+      Deja el WTK en los 100 millones del principio para siempre: nadie, ni tú, podrá acuñar más.
+      Es lo que hace creíble el tope. Son dos firmas y gasta menos de 0,3 POL.
+    </p>
+    <button id="btn-freeze" class="ghost">Congelar la oferta</button>
+    <div id="st-freeze" class="status hide"></div>
+  </div>
+
+  <div class="card hide" id="card-config">
+    <h2>5 · Datos para el relé</h2>
+    <p class="step" style="margin-bottom:8px">Mándame estas dos líneas y dejo la minería apuntando a este contrato.</p>
+    <div class="addr" id="out-env" style="white-space:pre-line">—</div>
+    <button class="ghost" id="btn-copy-env">Copiar los datos</button>
+  </div>
+
   <div class="card hide" id="card-publish">
-    <h2>4 · Verificar el código (opcional)</h2>
+    <h2>6 · Verificar el código (opcional)</h2>
     <p class="step" style="margin-bottom:8px">Publicar el código en el explorador hace el token de confianza. Estos son los datos exactos que usó el despliegue:</p>
     <div class="row"><span class="k">Compilador</span><span class="v" id="pub-solc">v0.8.38+commit.1835d247</span></div>
     <div class="row"><span class="k">Optimización</span><span class="v">Sí, 200 runs</span></div>
@@ -129,7 +146,7 @@
   </div>
 
   <p class="step" id="pie" style="text-align:center;margin-top:18px">
-    Página de despliegue · versión 3 · Polygon real y Amoy
+    Página de despliegue · versión 4 · Polygon real y Amoy
   </p>
 
   <div class="card" id="card-help">
@@ -411,13 +428,52 @@
         $('#out-link').href = m.explorer + '/address/' + address;
         $('#out-link').textContent = m.explorer.replace('https://', '');
         $('#card-result').classList.remove('hide');
+        $('#card-freeze').classList.remove('hide');
         $('#card-publish').classList.remove('hide');
+        pintarConfig({ address, chainId: id });
         setStatus('#st-deploy', '¡Listo! Token desplegado en el bloque ' + receipt.blockNumber + '.', 'ok');
         $('#card-result').scrollIntoView({ behavior: 'smooth' });
       } catch (err) {
         console.warn(err);
         mostrarError(err);
       }
+    }
+
+    async function congelar() {
+      const dep = leerDespliegue();
+      if (!dep) return;
+      const art = window.WHATAKA_TTC_ARTIFACT;
+      const eth = getInjected();
+      if (!eth) { setStatus('#st-freeze', 'No veo la wallet.', 'err'); return; }
+      $('#btn-freeze').disabled = true;
+      try {
+        provider = provider || new ethers.BrowserProvider(eth);
+        const enRed = Number(await provider.send('eth_chainId', []));
+        if (enRed !== dep.chainId) {
+          setStatus('#st-freeze', 'La wallet está en la red ' + enRed + ' y el contrato vive en la ' + dep.chainId + '. Cambia de red.', 'err');
+          return;
+        }
+        const c = new ethers.Contract(dep.address, art.abi, await provider.getSigner());
+        setStatus('#st-freeze', 'Firma 1 de 2: quitar el relleno automático del fondo…', 'busy');
+        await (await c.setAutoMintTopUp(false)).wait();
+        setStatus('#st-freeze', 'Firma 2 de 2: tope de emisión a cero…', 'busy');
+        await (await c.setAnnualMintCap(0)).wait();
+        const [relleno, tope] = await Promise.all([c.autoMintTopUp(), c.annualMintCap()]);
+        if (relleno || tope !== 0n) {
+          setStatus('#st-freeze', 'No quedó congelada (relleno ' + relleno + ', tope ' + ethers.formatUnits(tope, 18) + '). Reintenta.', 'err');
+        } else {
+          setStatus('#st-freeze', 'Oferta congelada ✅ Nadie puede acuñar más WTK: los 100 millones quedan para siempre.', 'ok');
+        }
+      } catch (err) {
+        setStatus('#st-freeze', 'No se pudo congelar: ' + traducirError(err), 'err');
+      } finally {
+        $('#btn-freeze').disabled = false;
+      }
+    }
+
+    function pintarConfig(dep) {
+      $('#out-env').textContent = 'MINING_CONTRACT=' + dep.address + '\nCHAIN_ID=' + dep.chainId;
+      $('#card-config').classList.remove('hide');
     }
 
     async function verify() {
@@ -477,6 +533,12 @@
     });
     $('#btn-deploy').addEventListener('click', deploy);
     $('#btn-verify').addEventListener('click', verify);
+    $('#btn-freeze').addEventListener('click', congelar);
+    $('#btn-copy-env').addEventListener('click', async () => {
+      const t = $('#out-env').textContent;
+      try { await navigator.clipboard.writeText(t); $('#btn-copy-env').textContent = 'Copiado ✓'; }
+      catch { alert(t); }
+    });
     $('#btn-copy-args').addEventListener('click', async () => {
       if (!lastArgs) { setStatus('#st-publish', 'Vuelve a desplegar en esta sesión para calcular los argumentos.', 'err'); return; }
       const text = abiArgs(lastArgs);
@@ -520,6 +582,8 @@
       $('#out-link').href = meta().explorer + '/address/' + dep.address;
       $('#out-link').textContent = meta().explorer.replace('https://', '');
       $('#card-result').classList.remove('hide');
+      $('#card-freeze').classList.remove('hide');
+      pintarConfig(dep);
     }
 
     pintarAyuda();
