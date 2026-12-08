@@ -518,12 +518,20 @@ function updateWalletUI() {
   const sub = $('#wallet-address-sub');
   if (!status || !sub) return;
   if (state.wallet) {
-    const isDirect = Boolean(state.directWallet);
-    status.textContent = isDirect ? '⚡ Cartera Directa Conectada' : 'Wallet conectada 🟢';
-    sub.textContent = `${shortPeer(state.wallet, 8, 4)} · Toca para vincularla y cobrar`;
+    if (state.walletVinculada === true) {
+      status.textContent = 'Cartera vinculada ✅';
+      sub.textContent = `${shortPeer(state.wallet, 8, 4)} · este nodo ya cobra aquí`;
+    } else if (state.walletVinculada === false) {
+      status.textContent = 'Conectada, sin vincular ⚠️';
+      sub.textContent = `${shortPeer(state.wallet, 8, 4)} · toca para firmar y vincular`;
+    } else {
+      const isDirect = Boolean(state.directWallet);
+      status.textContent = isDirect ? '⚡ Cartera directa conectada' : 'Wallet conectada 🟢';
+      sub.textContent = `${shortPeer(state.wallet, 8, 4)} · comprobando vínculo…`;
+    }
   } else {
-    status.textContent = '⚡ Conectar wallet (Directa)';
-    sub.textContent = 'Vincular wallet sin salir de la app para cobrar WTK';
+    status.textContent = 'Conectar cartera';
+    sub.textContent = 'Vincúlala para cobrar los WTK que mina este nodo';
   }
 }
 
@@ -749,6 +757,31 @@ if (typeof window !== 'undefined' && typeof window.addEventListener === 'functio
   try { window.dispatchEvent(new Event('eip6963:requestProvider')); } catch {}
 }
 
+// Si el usuario cambia de cuenta en MetaMask, lo que estaba vinculado deja de
+// valer: el nodo seguiría pagando a la cuenta anterior sin avisar.
+if (typeof window !== 'undefined' && window.ethereum && typeof window.ethereum.on === 'function') {
+  try {
+    window.ethereum.on('accountsChanged', (cuentas) => {
+      if (state.directWallet) return;
+      const nueva = Array.isArray(cuentas) ? cuentas[0] : null;
+      if (!nueva) {
+        state.walletVinculada = false;
+        updateWalletUI();
+        toast('La cartera se desconectó de Whataka', 8000);
+        return;
+      }
+      if (state.wallet && nueva.toLowerCase() === state.wallet.toLowerCase()) return;
+      state.wallet = ethers.getAddress(nueva);
+      state.walletVinculada = false;
+      writeStore(STORE.wallet, state.wallet);
+      updateWalletUI();
+      toast('Cambiaste de cuenta: toca la cartera para vincularla a este nodo', 9000);
+    });
+  } catch (err) {
+    console.warn('accountsChanged', err);
+  }
+}
+
 async function connectWallet() {
   if (state.wallet) {
     showWalletDetails();
@@ -763,56 +796,70 @@ async function connectWallet() {
     </button>
   `).join('');
 
-  openModal('Conectar Billetera Cripto', `
+  const esMovil = /android|iphone|ipad|ipod/i.test(navigator.userAgent || '');
+  const tarjetaMetaMask = !injected ? `
+      <div style="background:var(--bg-card); border:1px solid var(--accent); border-radius:12px; padding:12px; text-align:left;">
+        <h4 style="color:var(--text-strong); font-size:14px; margin-bottom:4px;">🦊 MetaMask</h4>
+        <p style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">
+          ${esMovil
+            ? 'En el móvil, MetaMask no puede conectarse desde el navegador. Abre Whataka dentro de la app de MetaMask y vuelve a tocar la cartera.'
+            : 'Este navegador no tiene ninguna cartera instalada. Instala MetaMask y recarga, o abre Whataka dentro de MetaMask.'}
+        </p>
+        <button class="primary-btn" id="btn-open-mm-card" style="width:100%; padding:11px;">
+          🦊 Abrir Whataka dentro de MetaMask
+        </button>
+      </div>` : '';
+
+  openModal('Conectar cartera', `
     <div style="display:flex; flex-direction:column; gap:12px; padding:6px 0;">
       <p style="font-size:13px; color:var(--text-muted); line-height:1.4;">
-        Conecta tu billetera <strong>directamente sin salir de Whataka</strong> para recibir y reclamar tus tokens WTK.
+        Conecta tu cartera y firma una vez. Así este nodo sabe a dónde pagarte los WTK que mina.
       </p>
 
-      <!-- Opción 1: Cartera Directa Integrada (Sin salir de la app) -->
-      <div style="background:var(--bg-card); border:1px solid var(--accent); border-radius:12px; padding:12px; text-align:left;">
-        <h4 style="color:var(--text-strong); font-size:14px; margin-bottom:4px; display:flex; align-items:center; gap:6px;">
-          <span style="color:var(--accent); font-size:16px;">⚡</span> Billetera Directa Integrada <span style="font-size:10px; background:var(--purple-primary); color:#fff; padding:2px 6px; border-radius:10px;">Recomendada</span>
-        </h4>
-        <p style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">
-          Crea o activa tu billetera en 1 toque. Cero apps externas, cero salidas de la app, 100% dentro de Whataka.
-        </p>
-        <button class="primary-btn" id="btn-wallet-instant" style="width:100%; padding:11px;">
-          ⚡ Conectar Directo (1 toque)
-        </button>
-      </div>
-
-      <!-- Opción 2: Importar cuenta o clave de MetaMask / Trust / Coinbase -->
-      <div style="background:var(--bg-card); border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:12px; text-align:left;">
-        <h4 style="color:var(--text-strong); font-size:13.5px; margin-bottom:4px;">
-          🔑 Importar billetera cripto (MetaMask, Trust, Coinbase)
-        </h4>
-        <p style="font-size:11.5px; color:var(--text-muted); margin-bottom:8px;">
-          Pega tu clave privada o dirección 0x para usar tu cuenta directamente aquí sin salir de Whataka.
-        </p>
-        <input class="modal-input" id="input-import-wallet" placeholder="0x... (clave privada o dirección)" style="margin-bottom:8px;">
-        <button class="ghost-btn" id="btn-import-wallet" style="width:100%; padding:10px;">
-          Importar y Conectar
-        </button>
-      </div>
+      ${tarjetaMetaMask}
 
       ${eip6963Buttons}
 
       ${injected && discoveredWallets.length === 0 ? `
-      <button class="ghost-btn" id="btn-wallet-injected" style="width:100%; padding:10px;">
-        🦊 Conectar ${escapeHtml(walletName(injected))} (en la app)
+      <button class="primary-btn" id="btn-wallet-injected" style="width:100%; padding:11px;">
+        🦊 Conectar ${escapeHtml(walletName(injected))}
       </button>
       ` : ''}
 
       ${hasWc ? `
       <button class="ghost-btn" id="btn-wallet-wc-qr" style="width:100%; padding:10px;">
-        📱 Conectar por QR WalletConnect (sin salir)
+        📱 Conectar por QR (WalletConnect)
       </button>
       ` : ''}
 
+      <div style="background:var(--bg-card); border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:12px; text-align:left;">
+        <h4 style="color:var(--text-strong); font-size:13.5px; margin-bottom:4px;">
+          🔑 Importar clave privada
+        </h4>
+        <p style="font-size:11.5px; color:var(--text-muted); margin-bottom:8px;">
+          En MetaMask: Detalles de la cuenta → Exportar clave privada. Solo si no puedes usar la conexión de arriba.
+        </p>
+        <input class="modal-input" id="input-import-wallet" placeholder="0x... (clave privada)" style="margin-bottom:8px;">
+        <button class="ghost-btn" id="btn-import-wallet" style="width:100%; padding:10px;">
+          Importar y conectar
+        </button>
+      </div>
+
+      <div style="background:var(--bg-card); border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:12px; text-align:left;">
+        <h4 style="color:var(--text-strong); font-size:13.5px; margin-bottom:4px;">
+          ⚡ Cartera nueva dentro de Whataka
+        </h4>
+        <p style="font-size:11.5px; color:var(--text-muted); margin-bottom:8px;">
+          Crea una cartera nueva y la guarda en este dispositivo. Sirve para probar; si ya tienes MetaMask, usa la opción de arriba.
+        </p>
+        <button class="ghost-btn" id="btn-wallet-instant" style="width:100%; padding:10px;">
+          ⚡ Crear cartera en este dispositivo
+        </button>
+      </div>
+
       <p style="font-size:11px; color:var(--text-dim); text-align:center; margin-top:4px;">
-        ¿Prefieres abrir la app externa de MetaMask?
-        <a href="#" id="link-open-mm" style="color:var(--accent); text-decoration:underline;">Abrir en MetaMask</a>
+        ¿Ya tienes MetaMask?
+        <a href="#" id="link-open-mm" style="color:var(--accent); text-decoration:underline;">Abrir Whataka en MetaMask</a>
       </p>
     </div>
   `);
@@ -842,14 +889,10 @@ async function connectWallet() {
       return;
     }
     if (ethers.isAddress(val)) {
-      state.wallet = ethers.getAddress(val);
-      writeStore(STORE.wallet, state.wallet);
-      updateWalletUI();
-      closeModal();
-      toast(`Dirección vinculada: ${shortPeer(state.wallet, 6, 4)}`);
+      toast('Esa es una dirección pública y no puede firmar. Conecta MetaMask arriba o pega la clave privada.', 9000);
       return;
     }
-    toast('Formato no reconocido (debe ser clave privada o dirección 0x...)');
+    toast('Formato no reconocido: pega una clave privada de 64 caracteres', 8000);
   });
 
   document.querySelectorAll('.eip6963-btn').forEach((btn) => {
@@ -881,6 +924,11 @@ async function connectWallet() {
     openInMetaMask();
   });
 
+  const btnAbrirMetaMask = $('#btn-open-mm-card');
+  if (btnAbrirMetaMask) {
+    btnAbrirMetaMask.addEventListener('click', () => openInMetaMask());
+  }
+
   return null;
 }
 
@@ -899,15 +947,22 @@ async function connectInjectedWallet(wallet) {
     }
 
     state.wallet = address;
+    state.walletVinculada = false;
     writeStore(STORE.wallet, address);
     updateWalletUI();
-    registrarCartera(address).then((r) => avisarVinculo(r));
-    toast(`Wallet conectada (${walletName(wallet)})`);
+    const r = await registrarCartera(address);
+    if (r.ok) {
+      toast(`Cartera vinculada a este nodo (${walletName(wallet)}) ✅`);
+    } else {
+      avisarVinculo(r);
+    }
+    await verificarVinculo();
     return address;
   } catch (err) {
     console.warn('Wallet', err);
     if (err && err.code === 4001) toast('Conexión cancelada');
-    else toast('No se pudo conectar la wallet');
+    else if (err && err.code === -32002) toast('MetaMask ya tiene una ventana abierta: confírmala allí', 8000);
+    else toast('No se pudo conectar la wallet', 8000);
     return null;
   }
 }
@@ -1957,11 +2012,10 @@ async function refreshMiningStatus() {
     $('#m-premio').textContent = data.rewardFormatted;
     // El relé dice si ESTE nodo tiene cartera. Sin ese dato el usuario cree que
     // está vinculada (lo está en otro dispositivo) y el vale le llega vacío.
-    const sub = $('#wallet-address-sub');
-    if (sub && state.wallet) {
-      sub.textContent = data.wallet
-        ? `${shortPeer(state.wallet, 8, 4)} · Vinculada a este nodo`
-        : `${shortPeer(state.wallet, 8, 4)} · Sin vincular aquí: toca para firmar`;
+    if (state.wallet) {
+      const enRelay = data.wallet ? data.wallet.address : null;
+      state.walletVinculada = Boolean(enRelay) && enRelay.toLowerCase() === state.wallet.toLowerCase();
+      updateWalletUI();
     }
   } catch {
     /* sin relé se muestran los números locales */
@@ -2352,9 +2406,15 @@ async function registrarCartera(address) {
     const wallet = getWalletProvider();
     if (!wallet) return { ok: false, motivo: 'no hay ninguna cartera conectada' };
     const provider = new ethers.BrowserProvider(wallet);
-    const signer = await provider.getSigner();
+    // Con la cuenta exacta: si la cartera tiene varias, firmar con la primera
+    // produce una firma que no corresponde a la dirección elegida.
+    const signer = await provider.getSigner(address);
     const mensaje = api.mensajeRegistroCartera(state.identity.peerId, address);
     const signature = await signer.signMessage(mensaje);
+    const firmante = ethers.verifyMessage(mensaje, signature);
+    if (firmante.toLowerCase() !== address.toLowerCase()) {
+      return { ok: false, motivo: `la cartera firmó con ${shortPeer(firmante, 6, 4)} y no con ${shortPeer(address, 6, 4)}` };
+    }
     // El relé exige además la firma del nodo: así nadie apunta su cartera al
     // Peer ID de otro para cobrar lo que ese nodo ha minado.
     const nodeSignature = state.signKey ? await signText(state.signKey, mensaje) : '';
@@ -2374,11 +2434,49 @@ async function registrarCartera(address) {
       console.warn('Registro de cartera', err.error || res.status);
       return { ok: false, motivo: err.error || `el relé respondió ${res.status}` };
     }
+    state.walletVinculada = true;
+    updateWalletUI();
     return { ok: true };
   } catch (err) {
+    if (err && err.code === -32002) {
+      return { ok: false, motivo: 'MetaMask tiene una petición abierta: ábrela y confírmala, o espera unos segundos' };
+    }
+    if (err && (err.code === 4900 || err.code === 4901)) {
+      return { ok: false, motivo: 'la cartera perdió la conexión con la app: vuelve a conectarla' };
+    }
     // El usuario puede rechazar la firma (4001): no es un error que deba molestar.
     if (!err || err.code !== 4001) console.warn('Registro de cartera', err);
     return { ok: false, motivo: err && err.code === 4001 ? 'cancelaste la firma' : 'no se pudo firmar el mensaje' };
+  }
+}
+
+// Le pregunta al relé a quién paga ESTE nodo. Es la única confirmación que
+// vale: la cartera puede estar conectada en el móvil y vinculada en otro nodo,
+// y entonces el vale llega vacío sin que nada lo explique.
+async function verificarVinculo() {
+  if (!state.wallet) {
+    state.walletVinculada = null;
+    updateWalletUI();
+    return null;
+  }
+  try {
+    const res = await fetch(`${RELAY_HTTP}/api/wallets/${encodeURIComponent(state.identity.peerId)}`);
+    if (res.status === 404) {
+      state.walletVinculada = false;
+      updateWalletUI();
+      return { enRelay: null, coincide: false };
+    }
+    if (!res.ok) throw new Error(`relé ${res.status}`);
+    const data = await res.json();
+    const enRelay = data && data.wallet ? data.wallet.address : null;
+    state.walletVinculada = Boolean(enRelay) && enRelay.toLowerCase() === state.wallet.toLowerCase();
+    updateWalletUI();
+    return { enRelay, coincide: state.walletVinculada };
+  } catch (err) {
+    console.warn('Verificar vínculo', err);
+    state.walletVinculada = null;
+    updateWalletUI();
+    return null;
   }
 }
 const ERC20_ABI = [
@@ -5274,7 +5372,7 @@ async function activarAvisosPush() {
 // Un solo número para todo: el de las URL de index.html, la caché del service
 // worker y esta pantalla. Sirve para saber de un vistazo qué copia se está
 // usando cuando algo no cuadra. Lo comprueba test/version.test.js.
-const WHATAKA_BUILD = '115';
+const WHATAKA_BUILD = '116';
 
 const AVISO_LLAMADAS_CLAVE = 'whataka-aviso-llamadas-oculto';
 const AVISO_LLAMADAS_DIAS = 3;
@@ -5729,9 +5827,17 @@ function bindEvents() {
   });
   $('#connect-wallet-box').addEventListener('click', async () => {
     if (!state.wallet) return connectWallet();
+    const vinculo = await verificarVinculo();
+    if (vinculo && vinculo.coincide) {
+      showWalletDetails();
+      return;
+    }
+    if (vinculo && vinculo.enRelay) {
+      toast(`Este nodo cobra a ${shortPeer(vinculo.enRelay, 6, 4)}. Firma para cambiarlo a tu cartera.`, 9000);
+    }
     const r = await registrarCartera(state.wallet);
-    toast(r.ok ? 'Cartera vinculada: ya puedes cobrar' : `No se pudo vincular: ${r.motivo}`, 7000);
-    updateWalletUI();
+    toast(r.ok ? 'Cartera vinculada: ya puedes cobrar' : `No se pudo vincular: ${r.motivo}`, 8000);
+    await verificarVinculo();
   });
   $('#btn-connect-wallet').addEventListener('click', connectWallet);
   $('#btn-ver-niveles').addEventListener('click', verNiveles);
