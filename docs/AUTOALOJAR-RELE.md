@@ -30,7 +30,9 @@ configuración está en `deploy/Caddyfile` y ya soporta WebSocket.
 
 ## Qué se conserva
 
-El relé guarda en `DATA_DIR/relay-state.json`:
+El relé guarda el estado en Upstash Redis si defines `UPSTASH_REDIS_REST_URL` y
+`UPSTASH_REDIS_REST_TOKEN` (recomendado en Render, donde el disco es efímero), y
+si no en `DATA_DIR/relay-state.json`. En ambos casos se conserva:
 
 - El directorio de contactos: nombre, clave pública de identidad y clave ECDH.
 - `ledger`: reportes de minería firmados.
@@ -130,12 +132,16 @@ Métricas útiles:
 |---|---|
 | `PORT` | Puerto HTTP del relé. Por defecto `10000`. |
 | `DATA_DIR` | Carpeta del archivo de estado. En Docker, `/data`. |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Estado fuera del disco (plan gratuito de Upstash). Sobrevive a despliegues y reinicios. |
+| `STATE_KEY` | Clave de Redis donde se guarda el estado. `whataka:relay-state` por defecto. |
+| `STATE_REMOTE_MIN_MS` | Cada cuánto se vuelca al remoto como mucho. 30 s por defecto, para no agotar el plan gratuito. |
 | `CANONICAL_HOST` | Dominio único; el subdominio `.onrender.com` redirige a él. |
 | `CORS_ORIGIN` | Origen permitido; `*` por defecto. |
 | `VAPID_SEED` | Semilla fija de las claves push. **Imprescindible.** |
 | `VAPID_SUBJECT` | Contacto para los servicios push. |
 | `ICE_STUN_URLS` | Servidores STUN separados por comas. |
-| `ICE_TURN_URL`, `ICE_TURN_USERNAME`, `ICE_TURN_CREDENTIAL` | TURN para llamadas con NAT estricto. |
+| `ICE_TURN_URL`, `ICE_TURN_USERNAME`, `ICE_TURN_CREDENTIAL` | TURN fijo para llamadas con NAT estricto. |
+| `ICE_TURN_API_URL`, `ICE_TURN_API_KEY` | Credenciales TURN que caducan, pedidas a Metered (o similar). La URL puede llevar `{key}`. |
 | `CHAIN_ID`, `MINING_CONTRACT`, `REPORT_SIGNER_KEY` | Minería on-chain. Sin la clave, los vales responden 503. |
 | `METRICS_TOKEN` | Protege `/metrics`. Opcional. |
 | `REQUIRE_IDENTITY` | `1` por defecto; `0` solo para pruebas antiguas. |

@@ -275,8 +275,8 @@ function estadoParaGuardar() {
   };
 }
 
-function cargarEstadoPersistido() {
-  const estado = persistencia.cargar();
+async function cargarEstadoPersistido() {
+  const estado = await persistencia.cargarInicial();
   if (!estado) return;
   const big = (valor) => {
     try {
@@ -324,8 +324,6 @@ function cargarEstadoPersistido() {
   console.log(`Estado persistido cargado: ${directorio.size} contactos, ${ledger.size} reportes, ${mining.size} mineros`);
 }
 
-cargarEstadoPersistido();
-persistencia.programar(estadoParaGuardar, 1000);
 
 function extraMetricas() {
   return {
@@ -333,7 +331,8 @@ function extraMetricas() {
     directorio: directorio.size,
     buzonMensajes: buzon.total(),
     pushSuscripciones: push.total(),
-    persistencia: persistencia.info().existe,
+    persistencia: persistencia.info().existe || persistencia.info().remota,
+    persistenciaRemota: persistencia.info().remota,
   };
 }
 
@@ -367,7 +366,8 @@ app.get('/health', (req, res) => {
     service: 'whataka-relay',
     peers: peers.size,
     repiques: push.repiquesActivos(),
-    persistencia: persistencia.info().existe,
+    persistencia: persistencia.info().existe || persistencia.info().remota,
+    persistenciaRemota: persistencia.info().remota,
     uptimeSeconds: Math.floor((Date.now() - startedAt) / 1000),
     time: new Date().toISOString(),
   });
@@ -1225,15 +1225,30 @@ const heartbeat = setInterval(() => {
 }, 30000);
 wss.on('close', () => clearInterval(heartbeat));
 
-const guardadoPeriodico = setInterval(() => persistencia.programar(estadoParaGuardar), 5000);
-guardadoPeriodico.unref();
+let guardadoPeriodico = null;
 
-server.listen(PORT, '0.0.0.0', () => {
-  console.log(`Whataka relay escuchando en http://0.0.0.0:${PORT}`);
+async function arrancar() {
+  await cargarEstadoPersistido();
+  persistencia.programar(estadoParaGuardar, 1000);
+  guardadoPeriodico = setInterval(() => persistencia.programar(estadoParaGuardar), 5000);
+  guardadoPeriodico.unref();
+  server.listen(PORT, '0.0.0.0', () => {
+    const donde = persistencia.info().remota ? 'con estado en Upstash' : 'con estado solo en disco';
+    console.log(`Whataka relay escuchando en http://0.0.0.0:${PORT} (${donde})`);
+  });
+}
+
+arrancar().catch((err) => {
+  console.error('No se pudo arrancar el relé:', err);
+  process.exit(1);
 });
 
-function shutdown() {
-  persistencia.guardarAhora();
+async function shutdown() {
+  try {
+    await persistencia.volcar();
+  } catch (err) {
+    console.warn('No se pudo guardar al cerrar:', err.message);
+  }
   clearInterval(heartbeat);
   clearInterval(guardadoPeriodico);
   wss.close();

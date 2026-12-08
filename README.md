@@ -56,8 +56,10 @@ presencia de los nodos, pero nunca ve el texto en claro.
 - **Packs de stickers importables** con formato propio `WHATAKA-STICKERS-1`.
   Se guardan en el teléfono y los stickers viajan con su emoji y animación.
 - **Varios relés**: la app prueba el siguiente si el principal no responde.
-- **Persistencia del relé** en `DATA_DIR/relay-state.json` cuando hay un volumen
-  que no se borre (Docker o disco persistente de Render).
+- **Persistencia del relé** en Upstash Redis (plan gratuito) cuando están
+  `UPSTASH_REDIS_REST_URL` y `UPSTASH_REDIS_REST_TOKEN`; sin ellas cae a
+  `DATA_DIR/relay-state.json`, que en el plan gratuito de Render se borra en
+  cada despliegue.
 - **Validación de identidad** en el relé: el Peer ID tiene que salir de la
   clave pública del saludo.
 - **Métricas** en `/metrics` (Prometheus) y `/api/status` (JSON).
@@ -267,8 +269,10 @@ el llamante lo despierta al conectar.
 - Las llamadas y videollamadas son P2P reales con WebRTC: el audio y el vídeo
   van cifrados (DTLS-SRTP) directos entre los dos, y el relé solo reenvía la
   negociación (offer/answer/ICE). Necesitan permiso de micrófono/cámara y, en
-  redes móviles o NAT estricto, un servidor TURN (se configura con las variables
-  `ICE_TURN_URL`, `ICE_TURN_USERNAME` e `ICE_TURN_CREDENTIAL`; ver `/api/ice`).
+  redes móviles o NAT estricto, un servidor TURN. El relé pide credenciales
+  que caducan a Metered con `ICE_TURN_API_URL` e `ICE_TURN_API_KEY`, o usa las
+  fijas de `ICE_TURN_URL`, `ICE_TURN_USERNAME` e `ICE_TURN_CREDENTIAL`; ver
+  `/api/ice`.
 - Las recompensas WTK ya son on-chain: el relé firma un vale y el contrato
   `WhaTakaTTC` paga WTK en Polygon Amoy. El lanzamiento en Polygon real (137)
   está planificado en [`docs/PLAN-LANZAMIENTO.md`](docs/PLAN-LANZAMIENTO.md).
