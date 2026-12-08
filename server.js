@@ -336,6 +336,7 @@ function extraMetricas() {
     persistenciaRemota: guardado.remota,
     persistenciaTipo: guardado.tipoRemota,
     persistenciaError: guardado.ultimoErrorRemoto,
+    persistenciaConfig: guardado.config,
   };
 }
 

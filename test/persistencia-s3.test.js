@@ -59,6 +59,16 @@ test.after(() => {
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
+test('el diagnóstico dice qué variables faltan sin enseñar valores', () => {
+  const config = persistencia.diagnostico();
+  assert.equal(config.s3Endpoint, true);
+  assert.equal(config.s3Bucket, true);
+  assert.equal(config.s3AccessKey, true);
+  assert.equal(config.s3SecretKey, true);
+  assert.equal(config.r2AccountId, false);
+  assert.equal(config.upstashUrl, false);
+});
+
 test('con S3 configurado el destino remoto es s3', () => {
   const info = persistencia.info();
   assert.equal(info.remota, true);
