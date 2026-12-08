@@ -520,7 +520,7 @@ function updateWalletUI() {
   if (state.wallet) {
     const isDirect = Boolean(state.directWallet);
     status.textContent = isDirect ? '⚡ Cartera Directa Conectada' : 'Wallet conectada 🟢';
-    sub.textContent = `${shortPeer(state.wallet, 8, 4)} · Toca para ver opciones`;
+    sub.textContent = `${shortPeer(state.wallet, 8, 4)} · Toca para vincularla y cobrar`;
   } else {
     status.textContent = '⚡ Conectar wallet (Directa)';
     sub.textContent = 'Vincular wallet sin salir de la app para cobrar WTK';
@@ -611,7 +611,7 @@ async function connectWalletDirect() {
     toast('¡Cartera directa creada en Whataka!');
   }
   if (w) {
-    registrarCartera(w.address).then((ok) => { if (ok) console.info('Cartera registrada en el relé'); });
+    registrarCartera(w.address).then((r) => avisarVinculo(r));
     updateWalletUI();
     closeModal();
     toast(`Conectado directo: ${shortPeer(w.address, 6, 4)}`);
@@ -832,7 +832,7 @@ async function connectWallet() {
     if (cleanKey.length === 66 && /^0x[0-9a-fA-F]{64}$/.test(cleanKey)) {
       const w = initDirectWalletFromKey(cleanKey);
       if (w) {
-        registrarCartera(w.address).then((ok) => { if (ok) console.info('Registrada en relé'); });
+        registrarCartera(w.address).then((r) => avisarVinculo(r));
         updateWalletUI();
         closeModal();
         toast(`Conectado directo: ${shortPeer(w.address, 6, 4)}`);
@@ -901,7 +901,7 @@ async function connectInjectedWallet(wallet) {
     state.wallet = address;
     writeStore(STORE.wallet, address);
     updateWalletUI();
-    registrarCartera(address).then((ok) => { if (ok) console.info('Cartera registrada en el relé'); });
+    registrarCartera(address).then((r) => avisarVinculo(r));
     toast(`Wallet conectada (${walletName(wallet)})`);
     return address;
   } catch (err) {
@@ -2326,12 +2326,23 @@ async function destinoDonaciones() {
 
 // Registra en el relé la cartera del usuario, firmando con su wallet para
 // demostrar que es suya. No es obligatorio: si el usuario cancela, no pasa nada.
+// Vincular la cartera es lo que permite cobrar: si falla, el usuario tiene que
+// enterarse al conectar y no tres pasos después, al pedir el vale.
+function avisarVinculo(r) {
+  if (r.ok) {
+    console.info('Cartera vinculada al nodo');
+    return;
+  }
+  console.warn('Cartera sin vincular:', r.motivo);
+  toast(`Cartera conectada, pero sin vincular: ${r.motivo}. Toca la tarjeta de la cartera para reintentar.`, 8000);
+}
+
 async function registrarCartera(address) {
   try {
     const api = window.WhaTakaDonaciones;
-    if (!api || !api.mensajeRegistroCartera) return false;
+    if (!api || !api.mensajeRegistroCartera) return { ok: false, motivo: 'la app no cargó el módulo de donaciones' };
     const wallet = getWalletProvider();
-    if (!wallet) return false;
+    if (!wallet) return { ok: false, motivo: 'no hay ninguna cartera conectada' };
     const provider = new ethers.BrowserProvider(wallet);
     const signer = await provider.getSigner();
     const mensaje = api.mensajeRegistroCartera(state.identity.peerId, address);
@@ -2353,13 +2364,13 @@ async function registrarCartera(address) {
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
       console.warn('Registro de cartera', err.error || res.status);
-      return false;
+      return { ok: false, motivo: err.error || `el relé respondió ${res.status}` };
     }
-    return true;
+    return { ok: true };
   } catch (err) {
     // El usuario puede rechazar la firma (4001): no es un error que deba molestar.
     if (!err || err.code !== 4001) console.warn('Registro de cartera', err);
-    return false;
+    return { ok: false, motivo: err && err.code === 4001 ? 'cancelaste la firma' : 'no se pudo firmar el mensaje' };
   }
 }
 const ERC20_ABI = [
@@ -5037,7 +5048,10 @@ async function sendMiningReport() {
     if (voucherRes.status === 409) {
       // El relé todavía no tiene esta cartera asociada al nodo: la firmamos.
       log.textContent = 'Firmando la cartera para este nodo…';
-      await registrarCartera(state.wallet);
+      const vinculo = await registrarCartera(state.wallet);
+      if (!vinculo.ok) {
+        throw new Error(`la cartera no quedó vinculada (${vinculo.motivo}). Toca la tarjeta de la cartera y firma el mensaje`);
+      }
       voucherRes = await pedirVale();
     }
     const voucherData = await voucherRes.json().catch(() => ({}));
@@ -5101,6 +5115,13 @@ async function sendMiningReport() {
   } catch (err) {
     console.warn('Minería on-chain', err);
     const msg = err.shortMessage || err.reason || err.message || 'error desconocido';
+    // Sin actividad medida el vale vale cero: es lo normal en una cuenta recién
+    // abierta, así que se explica en vez de dejarlo como un fallo raro.
+    if (/no hay unidades nuevas/i.test(msg)) {
+      log.textContent = 'Todavía no hay actividad medida: deja la app abierta unos minutos o envía un mensaje, y vuelve a cobrar.';
+      toast('Aún no hay nada que cobrar');
+      return;
+    }
     log.textContent = `No se pudo reclamar: ${msg}`;
     toast('No se pudo reclamar la recompensa');
   } finally {
@@ -5245,7 +5266,7 @@ async function activarAvisosPush() {
 // Un solo número para todo: el de las URL de index.html, la caché del service
 // worker y esta pantalla. Sirve para saber de un vistazo qué copia se está
 // usando cuando algo no cuadra. Lo comprueba test/version.test.js.
-const WHATAKA_BUILD = '113';
+const WHATAKA_BUILD = '114';
 
 const AVISO_LLAMADAS_CLAVE = 'whataka-aviso-llamadas-oculto';
 const AVISO_LLAMADAS_DIAS = 3;
@@ -5698,7 +5719,12 @@ function bindEvents() {
   $('#btn-practicar').addEventListener('click', () => {
     window.open(new URL('manual.html#practicar', location.href).href, '_blank', 'noopener');
   });
-  $('#connect-wallet-box').addEventListener('click', connectWallet);
+  $('#connect-wallet-box').addEventListener('click', async () => {
+    if (!state.wallet) return connectWallet();
+    const r = await registrarCartera(state.wallet);
+    toast(r.ok ? 'Cartera vinculada: ya puedes cobrar' : `No se pudo vincular: ${r.motivo}`, 7000);
+    updateWalletUI();
+  });
   $('#btn-connect-wallet').addEventListener('click', connectWallet);
   $('#btn-ver-niveles').addEventListener('click', verNiveles);
   $('#btn-sala').addEventListener('click', abrirSala);
