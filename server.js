@@ -1237,7 +1237,8 @@ async function arrancar() {
   guardadoPeriodico = setInterval(() => persistencia.programar(estadoParaGuardar), 5000);
   guardadoPeriodico.unref();
   server.listen(PORT, '0.0.0.0', () => {
-    const donde = persistencia.info().remota ? 'con estado en Upstash' : 'con estado solo en disco';
+    const guardado = persistencia.info();
+    const donde = guardado.remota ? `con estado en ${guardado.tipoRemota}` : 'con estado solo en disco';
     console.log(`Whataka relay escuchando en http://0.0.0.0:${PORT} (${donde})`);
   });
 }
