@@ -2010,6 +2010,22 @@ async function refreshMiningStatus() {
     $('#m-uptime').textContent = data.units.uptime;
     $('#m-call').textContent = data.units.call;
     $('#m-premio').textContent = data.rewardFormatted;
+    // Cobrar gasta gas: avisamos cuánto falta para el mínimo en vez de dejar
+    // que el usuario pulse y reciba un error seco.
+    const cfgMin = await loadMiningConfig();
+    const aviso = $('#minimo-cobro');
+    if (aviso && cfgMin && cfgMin.minClaimWei) {
+      const minimo = Number(ethers.formatEther(cfgMin.minClaimWei));
+      const pendiente = Number(data.rewardFormatted) || 0;
+      state.premioPendiente = pendiente;
+      state.minimoCobro = minimo;
+      if (minimo > 0 && pendiente < minimo) {
+        aviso.hidden = false;
+        aviso.textContent = `Faltan ${(minimo - pendiente).toFixed(3)} WTK para poder cobrar (mínimo ${minimo} WTK). Se acumula solo con usar la app.`;
+      } else {
+        aviso.hidden = true;
+      }
+    }
     // El relé dice si ESTE nodo tiene cartera. Sin ese dato el usuario cree que
     // está vinculada (lo está en otro dispositivo) y el vale le llega vacío.
     if (state.wallet) {
@@ -5238,6 +5254,11 @@ async function sendMiningReport() {
       toast('Aún no hay nada que cobrar');
       return;
     }
+    if (/mínimo de cobro/i.test(msg)) {
+      log.textContent = msg;
+      toast('Todavía no llegas al mínimo de cobro', 8000);
+      return;
+    }
     if (/insufficient funds|insufficient_funds|funds for gas/i.test(msg)) {
       log.textContent = 'La cartera no tiene POL para la comisión. El vale sigue guardado: en cuanto tengas POL, vuelve a pulsar cobrar y se usa el mismo.';
       toast('Falta POL para la comisión de red', 9000);
@@ -5387,7 +5408,7 @@ async function activarAvisosPush() {
 // Un solo número para todo: el de las URL de index.html, la caché del service
 // worker y esta pantalla. Sirve para saber de un vistazo qué copia se está
 // usando cuando algo no cuadra. Lo comprueba test/version.test.js.
-const WHATAKA_BUILD = '117';
+const WHATAKA_BUILD = '118';
 
 const AVISO_LLAMADAS_CLAVE = 'whataka-aviso-llamadas-oculto';
 const AVISO_LLAMADAS_DIAS = 3;

@@ -96,6 +96,8 @@ test.before(async () => {
       MINING_CONTRACT: TEST_CONTRACT,
       REPORT_SIGNER_KEY: TEST_SIGNER_KEY,
       DONATION_WALLET: TEST_DONATION_WALLET,
+      // Las pruebas cobran migajas: el mínimo de producción se prueba aparte.
+      MIN_CLAIM_WEI: '0',
       DATA_DIR,
       // Las pruebas antiguas usan claves ficticias; la validación real se
       // prueba en test/relay-identidad.test.js con claves P-256 de verdad.

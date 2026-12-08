@@ -273,6 +273,23 @@ El vale se firma con `REPORT_SIGNER_KEY`; el firmante tiene que coincidir con
 cualquiera podía registrar su cartera para el Peer ID de otro y cobrar sus
 unidades.
 
+Cobrar es una transacción en Polygon, así que la cartera necesita **POL** para
+el gas: sin saldo la transacción no llega a salir y el error de la wallet es
+"insufficient funds". La app mira el saldo antes de pedir el vale y lo explica.
+
+El vale pendiente se guarda en la entrada de minería (`entry.vale`) y se
+devuelve tal cual mientras no caduque (`lib/vale-pendiente.js`): reintentar el
+cobro no gasta unidades. Al caducar se liberan las que había reservado. Antes
+se reservaban al firmar, así que cada intento fallido perdía lo medido.
+
+`MIN_CLAIM_WEI` (por defecto 1 WTK) marca el mínimo para firmar un vale; por
+debajo se responde 400 con `faltaFormatted` y las unidades siguen pendientes.
+Con `MIN_CLAIM_WEI=0` se desactiva (lo usan las pruebas de vales).
+
+La tarjeta de la cartera pregunta al relé (`GET /api/wallets/:peerId`) en vez de
+suponer: distingue conectada, conectada sin vincular y vinculada, y avisa si el
+nodo cobra a otra dirección.
+
 Límite conocido: en el plan gratuito de Render el disco se borra en cada
 despliegue, así que las unidades sin cobrar vuelven a cero. Con disco persistente
 (`render.persistente.yaml`) se conservan.

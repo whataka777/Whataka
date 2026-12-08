@@ -39,6 +39,9 @@ const VOUCHER_TTL_SECONDS = Number(process.env.VOUCHER_TTL_SECONDS) || 600;
 // solo vale y cada cuánto se puede pedir otro.
 const MAX_REWARD_PER_CLAIM_WEI = BigInt(process.env.MAX_REWARD_PER_CLAIM_WEI || 5n * 10n ** 18n);
 const CLAIM_COOLDOWN_SECONDS = Number(process.env.CLAIM_COOLDOWN_SECONDS) || 600;
+// Mínimo que debe haber pendiente para firmar un vale. Con 1 WTK el cobro
+// paga de sobra su comisión; por debajo, se acumula y no se gasta gas.
+const MIN_CLAIM_WEI = BigInt(process.env.MIN_CLAIM_WEI || 10n ** 18n);
 
 // Cartera de donaciones (la del administrador). Se configura por variable de
 // entorno para NO incrustarla en el código: al pasar a Polygon real solo hay
@@ -549,6 +552,8 @@ app.get('/api/mining/config', (req, res) => {
     },
     rewardFactor: voucher.REWARD_FACTOR.toString(),
     maxRewardPerClaim: MAX_REWARD_PER_CLAIM_WEI.toString(),
+    minClaimWei: MIN_CLAIM_WEI.toString(),
+    minClaimFormatted: ethers.formatEther(MIN_CLAIM_WEI),
     cooldownSeconds: CLAIM_COOLDOWN_SECONDS,
   });
 });
@@ -818,6 +823,19 @@ app.post('/api/mining/voucher', (req, res) => {
       reputation: 0n,
     };
     score = voucher.scoreOf(units);
+  }
+
+  const premioWei = voucher.rewardUnits(units);
+  const falta = valePendiente.faltaParaMinimo(premioWei, MIN_CLAIM_WEI);
+  if (falta > 0n) {
+    return res.status(400).json({
+      error: `mínimo de cobro: tienes ${voucher.formatReward(units)} WTK y el mínimo es ${ethers.formatEther(MIN_CLAIM_WEI)} WTK. Te faltan ${ethers.formatEther(falta)} WTK de actividad.`,
+      minRewardWei: MIN_CLAIM_WEI.toString(),
+      rewardWei: premioWei.toString(),
+      faltaWei: falta.toString(),
+      faltaFormatted: ethers.formatEther(falta),
+      rewardFormatted: voucher.formatReward(units),
+    });
   }
 
   const claimCount = entry.claimCount + 1;
