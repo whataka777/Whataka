@@ -25,7 +25,8 @@
     .status.ok { background:#1d3a28; color:#a9dfbf; }
     .status.busy { background:#2c1638; color:var(--glow); }
     label { display:block; font-size:12.5px; color:var(--muted); margin-top:10px; margin-bottom:4px; }
-    input { width:100%; padding:12px; border-radius:10px; border:1px solid #2c3b44; background:var(--bg); color:#fff; font-size:14px; font-family:ui-monospace,Menlo,monospace; }
+    input, select { width:100%; padding:12px; border-radius:10px; border:1px solid #2c3b44; background:var(--bg); color:#fff; font-size:14px; font-family:ui-monospace,Menlo,monospace; }
+    select { font-family:inherit; }
   #in-signer { font-size:11.5px; }
     details { margin-top:6px; }
     summary { color:var(--muted); font-size:13px; cursor:pointer; padding:8px 0; }
@@ -40,7 +41,7 @@
 <body>
   <a class="volver-arriba" href="./index.html" aria-label="Volver a la pantalla principal"><i aria-hidden="true">←</i> Volver a Whataka</a>
   <h1><span class="m">🥭</span> Desplegar token WTK</h1>
-  <p class="sub">Crea tu token en Polygon Amoy desde el móvil, con un toque.</p>
+  <p class="sub">Crea el token WTK en Polygon desde el móvil, con un toque.</p>
 
   <div class="card" id="card-abrir">
     <h2>¿La página no encuentra tu wallet?</h2>
@@ -51,6 +52,15 @@
     <p class="step" style="margin-top:8px">
       A mano: MetaMask → pestaña <strong>Explorador</strong> → <code>whataka.vip/deploy.html</code>
     </p>
+  </div>
+
+  <div class="card">
+    <h2>0 · Elige la red</h2>
+    <select id="in-chain">
+      <option value="137" selected>Polygon real · gasta POL de verdad</option>
+      <option value="80002">Polygon Amoy · pruebas, POL gratis</option>
+    </select>
+    <p class="step" id="net-note" style="margin-top:8px"></p>
   </div>
 
   <div class="card">
@@ -119,25 +129,33 @@
   </div>
 
   <p class="step" id="pie" style="text-align:center;margin-top:18px">
-    Página de despliegue · versión 2 · 26/11
+    Página de despliegue · versión 3 · Polygon real y Amoy
   </p>
 
   <div class="card" id="card-help">
-    <h2>Si el saldo de gas es 0</h2>
-    <p class="step" style="margin-bottom:8px">Necesitas POL de prueba (gratis). Pide en un faucet:</p>
-    <ol>
-      <li><a href="https://portal.polygon.technology/faucet" target="_blank">portal.polygon.technology/faucet</a> — el oficial de Polygon</li>
-      <li><a href="https://www.alchemy.com/faucets/polygon-amoy" target="_blank">alchemy.com/faucets/polygon-amoy</a> — con cuenta gratuita</li>
-      <li><a href="https://faucet.quicknode.com/polygon/amoy" target="_blank">faucet.quicknode.com/polygon/amoy</a> — con cuenta gratuita</li>
-    </ol>
+    <h2 id="help-title">Si el saldo de gas es 0</h2>
+    <p class="step" id="help-text" style="margin-bottom:8px"></p>
+    <ol id="help-list"></ol>
     <p class="step" style="margin-top:8px">Luego vuelve aquí y pulsa Conectar wallet otra vez.</p>
   </div>
 
   <script src="./vendor/ethers.umd.min.js"></script>
   <script src="./contract-artifact.js"></script>
   <script>
-    const AMOY = 80002;
     const CHAIN_META = {
+      137: {
+        name: 'Polygon',
+        rpc: 'https://polygon-bor-rpc.publicnode.com',
+        rpcs: [
+          'https://polygon-bor-rpc.publicnode.com',
+          'https://polygon.drpc.org',
+          'https://polygon.api.onfinality.io/public',
+          'https://polygon-public.nodies.app',
+        ],
+        symbol: 'POL',
+        explorer: 'https://polygonscan.com',
+        prueba: false,
+      },
       80002: {
         name: 'Polygon Amoy',
         rpc: 'https://polygon-amoy-bor-rpc.publicnode.com',
@@ -150,12 +168,41 @@
         ],
         symbol: 'POL',
         explorer: 'https://amoy.polygonscan.com',
+        prueba: true,
       },
     };
     const $ = (s) => document.querySelector(s);
     const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
 
     let provider = null, signer = null, account = null, lastArgs = null;
+
+    const redActual = () => Number($('#in-chain').value);
+    const meta = () => CHAIN_META[redActual()];
+    const claveDespliegue = (id = redActual()) => 'whataka.mining.deployment.' + id;
+
+    function leerDespliegue(id = redActual()) {
+      const raw = store.get(claveDespliegue(id)) || (id === 80002 ? store.get('whataka.mining.deployment') : null);
+      try { return raw ? JSON.parse(raw) : null; } catch { return null; }
+    }
+
+    function pintarAyuda() {
+      const m = meta();
+      $('#help-title').textContent = m.prueba ? 'Si el saldo de gas es 0' : 'Necesitas POL de verdad';
+      $('#help-text').textContent = m.prueba
+        ? 'Necesitas POL de prueba (gratis). Pide en un faucet:'
+        : 'En Polygon real el gas se paga con POL. Compra POL en un exchange (Binance, Bitso, Kraken), retíralo a esta misma cuenta eligiendo la red Polygon y vuelve aquí.';
+      $('#help-list').innerHTML = m.prueba
+        ? '<li><a href="https://portal.polygon.technology/faucet" target="_blank">portal.polygon.technology/faucet</a> — el oficial de Polygon</li>'
+          + '<li><a href="https://www.alchemy.com/faucets/polygon-amoy" target="_blank">alchemy.com/faucets/polygon-amoy</a> — con cuenta gratuita</li>'
+          + '<li><a href="https://faucet.quicknode.com/polygon/amoy" target="_blank">faucet.quicknode.com/polygon/amoy</a> — con cuenta gratuita</li>'
+        : '<li>Un despliegue cuesta entre 0,3 y 1 POL según el tráfico de la red.</li>'
+          + '<li>El saldo tiene que estar en la cuenta que conectas, no en otra ni en otra red.</li>'
+          + '<li>La transacción no se puede deshacer: revisa la dirección del oráculo antes de firmar.</li>';
+      $('#net-note').textContent = m.prueba
+        ? 'Red de pruebas: el POL es gratis y no vale nada. Aquí se ensaya sin riesgo.'
+        : 'Red real: el despliegue gasta POL de verdad y no se puede deshacer.';
+      $('#btn-deploy').textContent = 'Desplegar token en ' + m.name;
+    }
 
     function constructorTypes() {
       const ctor = (window.WHATAKA_TTC_ARTIFACT.abi || []).find((e) => e.type === 'constructor');
@@ -189,14 +236,14 @@
       return 'wallet';
     }
 
-    async function ensureAmoy(eth) {
-      const hex = '0x' + AMOY.toString(16);
+    async function ensureChain(eth, id) {
+      const hex = '0x' + id.toString(16);
       try {
         await eth.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: hex }] });
         return true;
       } catch (err) {
         if (err && (err.code === 4902 || err.code === -32603)) {
-          const m = CHAIN_META[AMOY];
+          const m = CHAIN_META[id];
           await eth.request({
             method: 'wallet_addEthereumChain',
             params: [{ chainId: hex, chainName: m.name, nativeCurrency: { name: m.symbol, symbol: m.symbol, decimals: 18 }, rpcUrls: [m.rpc], blockExplorerUrls: [m.explorer] }],
@@ -258,7 +305,6 @@
     async function connect() {
       const eth = getInjected();
       if (!eth) {
-        setStatus('#card-help', '', '');
         alert('No encuentro ninguna wallet. Abre esta página dentro de MetaMask (menú ⋮ → Browser) o instala la extensión.');
         return;
       }
@@ -268,16 +314,17 @@
         account = accs[0];
         $('#w-name').textContent = walletLabel(eth);
 
+        const id = redActual();
         const chainId = Number(await provider.send('eth_chainId', []));
-        if (chainId !== AMOY) {
-          const ok = await ensureAmoy(eth);
+        if (chainId !== id) {
+          const ok = await ensureChain(eth, id);
           if (!ok) {
-            $('#w-net').textContent = 'red ' + chainId + ' (necesita Amoy)';
-            alert('Cambia tu wallet a la red Polygon Amoy para continuar.');
+            $('#w-net').textContent = 'red ' + chainId + ' (necesita ' + meta().name + ')';
+            alert('Cambia tu wallet a la red ' + meta().name + ' para continuar.');
             return;
           }
         }
-        $('#w-net').textContent = 'Polygon Amoy';
+        $('#w-net').textContent = meta().name;
         $('#w-acc').textContent = short(account);
 
         const bal = await provider.getBalance(account);
@@ -296,10 +343,12 @@
 
         $('#card-deploy').classList.remove('hide');
         if (bal === 0n) {
-          setStatus('#st-deploy', 'Tu cuenta no tiene POL de prueba. Pide gas gratis en un faucet (abajo) y vuelve a conectar.', 'err');
+          setStatus('#st-deploy', meta().prueba
+            ? 'Tu cuenta no tiene POL de prueba. Pide gas gratis en un faucet (abajo) y vuelve a conectar.'
+            : 'Tu cuenta no tiene POL. Compra POL y envíalo a esta misma cuenta (abajo te explico cómo) y vuelve a conectar.', 'err');
           $('#btn-deploy').disabled = true;
         } else if (coste > 0n && bal < coste) {
-          setStatus('#st-deploy', 'Tienes ' + balStr.slice(0, 6) + ' POL y el despliegue cuesta unos ' + ethers.formatEther(coste).slice(0, 6) + ' POL. Pide un poco más de gas en un faucet.', 'err');
+          setStatus('#st-deploy', 'Tienes ' + balStr.slice(0, 6) + ' POL y el despliegue cuesta unos ' + ethers.formatEther(coste).slice(0, 6) + ' POL. Necesitas un poco más de gas.', 'err');
           $('#btn-deploy').disabled = true;
         } else {
           $('#st-deploy').classList.add('hide');
@@ -352,13 +401,15 @@
         // El recibo manda: es lo que quedó escrito en la cadena.
         const address = receipt.contractAddress || (await contract.getAddress());
 
-        store.set('whataka.mining.deployment', JSON.stringify({ address, chainId: AMOY, txHash: tx.hash, reportSigner: signerAddr, at: new Date().toISOString() }));
+        const id = redActual();
+        store.set(claveDespliegue(id), JSON.stringify({ address, chainId: id, txHash: tx.hash, reportSigner: signerAddr, at: new Date().toISOString() }));
         lastArgs = { signerAddr, supply, halving, factor, cap };
 
         $('#out-addr').textContent = address;
         $('#out-tx').textContent = short(tx.hash, 10, 8);
-        const m = CHAIN_META[AMOY];
+        const m = meta();
         $('#out-link').href = m.explorer + '/address/' + address;
+        $('#out-link').textContent = m.explorer.replace('https://', '');
         $('#card-result').classList.remove('hide');
         $('#card-publish').classList.remove('hide');
         setStatus('#st-deploy', '¡Listo! Token desplegado en el bloque ' + receipt.blockNumber + '.', 'ok');
@@ -370,13 +421,17 @@
     }
 
     async function verify() {
-      const raw = store.get('whataka.mining.deployment');
-      if (!raw) return;
-      const dep = JSON.parse(raw);
+      const dep = leerDespliegue();
+      if (!dep) return;
       const art = window.WHATAKA_TTC_ARTIFACT;
       try {
         const eth = getInjected();
         provider = provider || new ethers.BrowserProvider(eth);
+        const enRed = Number(await provider.send('eth_chainId', []));
+        if (enRed !== dep.chainId) {
+          setStatus('#st-verify', 'La wallet está en la red ' + enRed + ' y el contrato se desplegó en la ' + dep.chainId + '. Cambia de red y reintenta.', 'err');
+          return;
+        }
         const c = new ethers.Contract(dep.address, art.abi, provider);
         // Cada lectura por separado: si una falla, las demás se muestran igual.
         const safe = async (fn) => { try { return await fn(); } catch { return null; } };
@@ -384,10 +439,18 @@
         const symbol = await safe(() => c.symbol());
         const decimals = await safe(() => c.decimals());
         const pool = await safe(() => c.balanceOf(dep.address));
+        const firmante = await safe(() => c.reportSigner());
         const lines = ['Funciona ✅'];
         if (name || symbol) lines.push((name || '?') + ' (' + (symbol || '?') + ')');
         if (decimals !== null) lines.push('Decimales: ' + decimals);
         if (pool !== null) lines.push('Fondo de minería: ' + ethers.formatUnits(pool, 18) + ' WTK listos para pagar.');
+        if (firmante) {
+          const esperado = ($('#in-signer').value.trim() || '').toLowerCase();
+          lines.push('Oráculo que firma los vales: ' + firmante);
+          if (esperado && firmante.toLowerCase() !== esperado) {
+            lines.push('⚠️ No coincide con la dirección del relé: los vales de minería serán rechazados.');
+          }
+        }
         lines.push('Contrato: ' + dep.address);
         setStatus('#st-verify', lines.join('\n'), 'ok');
       } catch (err) {
@@ -421,8 +484,8 @@
       catch { setStatus('#st-publish', text, 'ok'); }
     });
     $('#btn-open-verify').addEventListener('click', () => {
-      const dep = JSON.parse(store.get('whataka.mining.deployment') || '{}');
-      const base = CHAIN_META[AMOY].explorer + '/verifyContract';
+      const dep = leerDespliegue() || {};
+      const base = meta().explorer + '/verifyContract';
       const url = dep.address ? base + '?a=' + dep.address : base;
       window.open(url, '_blank');
     });
@@ -432,17 +495,35 @@
       catch { alert(a); }
     });
 
-    // Si ya desplegó antes, mostrarlo al abrir.
-    const prev = store.get('whataka.mining.deployment');
-    if (prev) {
-      try {
-        const dep = JSON.parse(prev);
-        $('#out-addr').textContent = dep.address;
-        $('#out-tx').textContent = short(dep.txHash || '', 10, 8);
-        $('#out-link').href = CHAIN_META[AMOY].explorer + '/address/' + dep.address;
-        $('#card-result').classList.remove('hide');
-      } catch {}
+    // Cambiar de red reinicia lo que se veía de la otra.
+    $('#in-chain').addEventListener('change', () => {
+      pintarAyuda();
+      $('#card-deploy').classList.add('hide');
+      $('#card-result').classList.add('hide');
+      $('#card-publish').classList.add('hide');
+      $('#st-deploy').classList.add('hide');
+      $('#w-name').textContent = '—';
+      $('#w-acc').textContent = '—';
+      $('#w-net').textContent = '—';
+      $('#w-bal').textContent = '—';
+      $('#w-cost').textContent = '—';
+      provider = null; signer = null; account = null;
+      mostrarDesplieguePrevio();
+    });
+
+    // Si ya desplegó antes en esta red, mostrarlo al abrir.
+    function mostrarDesplieguePrevio() {
+      const dep = leerDespliegue();
+      if (!dep) return;
+      $('#out-addr').textContent = dep.address;
+      $('#out-tx').textContent = short(dep.txHash || '', 10, 8);
+      $('#out-link').href = meta().explorer + '/address/' + dep.address;
+      $('#out-link').textContent = meta().explorer.replace('https://', '');
+      $('#card-result').classList.remove('hide');
     }
+
+    pintarAyuda();
+    mostrarDesplieguePrevio();
   </script>
 </body>
 </html>
