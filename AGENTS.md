@@ -64,17 +64,23 @@ Después de desplegar, cada persona tiene que abrir la app y tocar **Activar**
 en la franja de avisos una vez; sin ese gesto el navegador no deja que el
 teléfono suene con la app cerrada.
 
-## Estado de la cadena (26/11)
+## Estado de la cadena (08/12, Polygon real)
 
-El token vivo es **whataka coin (wtk)**, desplegado el 26/11/2026 en Amoy:
-`0x57C997a406a0295dEb8A16117969873AAf4B41Fb`, 18 decimales, 100.000.000 de
-suministro **dentro del propio contrato** como fondo de minería.
+El token vivo es **whataka coin (wtk)**, desplegado el 08/12/2026 en Polygon
+(cadena 137): `0xE3664CE4A9e2919c830E626C4D090cb6EF4AB130`, 18 decimales,
+100.000.000 de suministro **dentro del propio contrato** como fondo de minería.
 
 | Dato | Valor |
 |---|---|
-| Dueño | `0x8416Ca157c5f24c188F06673eBF37FB902B767c2` (cartera del usuario) |
+| Dueño | `0xb8AE095350e8B141204b4bD61894be08EFed54fc` (cartera del usuario) |
 | Firmante de vales | `0x2a7F39bDF3dAe21c240536C4d26c05De0087127a` (clave en Render) |
-| Render | `MINING_CONTRACT` y `REPORT_SIGNER_KEY` apuntan aquí |
+| Oferta | **congelada**: `autoMintTopUp=false`, `annualMintCap=0`, sin pausa |
+| Render | `CHAIN_ID=137`, `MINING_CONTRACT` y `REPORT_SIGNER_KEY` apuntan aquí |
+
+El token de Amoy (`0x57C9…41Fb`) queda como histórico: el relé ya no lo usa.
+Verificado el 08/12 con un nodo de prueba real: registro de cartera, 2 minutos de
+presencia, vale de 0,002 WTK firmado por el oráculo y `eth_call` a
+`claimMiningReward` aceptado.
 
 El contrato anterior (`0x4b0C9d8233DeFa8EcDF28D7a2bAa3EDaa4C8252B`) quedó muerto:
 su firmante (`0xA5f1…1186`) y su dueño (`0xAdd0…b5d9`) perdieron la clave, así que
@@ -259,7 +265,7 @@ sumaran. El importe lo decide el contrato (`rewardFor`, 0,001 WTK por punto, con
 halving) y el tope por vale son 5 WTK cada 10 minutos.
 
 El vale se firma con `REPORT_SIGNER_KEY`; el firmante tiene que coincidir con
-`reportSigner()` del contrato desplegado (`0x57C9…41Fb` en Amoy). Comprobado con
+`reportSigner()` del contrato desplegado (`0xE366…B130` en Polygon). Comprobado con
 `eth_call` a `claimMiningReward`: la firma se acepta y el pago pasaría.
 
 `POST /api/wallets` exige ahora la firma de la clave del nodo (`signPub` +
