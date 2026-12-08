@@ -24,9 +24,9 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
-  <style data-stitch-css-vh="edd33833ed548129===
+  <style data-stitch-css-vh="ba3ca6d9c8005ca9===
     /* =========================================================
-       Whataka · Diseño estilo chat Android en Púrpura Oscuro
+       Whataka · Diseño estilo WhatsApp Android en Púrpura Oscuro
        Paleta Obsidian Purple + Royal Violet + Acento Dorado Mango
        ========================================================= */
     :root {
@@ -71,53 +71,75 @@
       --nav-h: 64px;
       --bubble-radius: 16px;
     }
+    /* =========================================================
+       ZULIA GOLD THEME — República Independiente del Zulia
+       ========================================================= */
+    [data-theme="zulia-gold"] {
+      --bg-main: #161004;
+      --bg-bar: #100D16;
+      --bg-bar-2: #211806;
+      --bg-card: #261C07;
+      --bg-panel: #32250A;
+      --bg-panel-hover: #3A2B0C;
+      --wallpaper: #161004;
 
-    /* ============ MODO ZULIA DORADO (Solo cuando el usuario activa la bandera del Zulia) ============ */
-    html[data-theme=&#34;zulia-gold&#34;] {
-      --bg-main: #181308;
-      --bg-bar: #120E05;
-      --bg-bar-2: #241C0B;
-      --bg-card: #2B220D;
-      --bg-panel: #362A10;
-      --bg-panel-hover: #453615;
-      --wallpaper: #181308;
-      --blue-primary: #D4AF37;
-      --blue-deep: #997415;
-      --blue-dark: #664C0A;
-      --blue-glow: #FFE082;
-      --purple-primary: #D4AF37;
-      --purple-deep: #997415;
-      --purple-dark: #664C0A;
-      --purple-glow: #FFE082;
-      --accent: #FFD54F;
-      --accent-gold: #FFD54F;
-      --bubble-out: #B8860B;
-      --bubble-out-2: #7A5805;
-      --bubble-in: #2B220D;
+      --blue-primary: #D49B27;
+      --blue-deep: #B8860B;
+      --blue-dark: #8B6914;
+      --blue-glow: #F5C451;
+
+      --purple-primary: #D49B27;
+      --purple-deep: #B8860B;
+      --purple-dark: #8B6914;
+      --purple-glow: #F5C451;
+
+      --accent: #F5C451;
+      --accent-gold: #E5B758;
+      --gold-dark: #C88A16;
+      --bubble-out: #D49B27;
+      --bubble-out-2: #B8860B;
+      --bubble-in: #261C07;
+
       --text-main: #FFF4D2;
-      --text-muted: #E6D298;
-      --text-dim: #B8A366;
-      --border-color: rgba(255, 213, 79, 0.28);
-      --divider: rgba(255, 213, 79, 0.14);
+      --text-strong: #FFF8E7;
+      --text-muted: #DFC37A;
+      --text-dim: #B5954A;
+      --text-gold: #F5C451;
+      --border-color: #6E5116;
+      --divider: rgba(255, 244, 210, 0.12);
+      --online: #25D366;
+      --unread: #F5C451;
+      --danger: #e74c3c;
+
+      --header-h: 56px;
+      --nav-h: 64px;
+      --bubble-radius: 16px;
     }
 
-    .zulia-maracucho-banner {
+    /* Zulia Gold banner (sticky top) */
+    .zulia-banner {
       display: none;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
+      background: linear-gradient(90deg, #C88A16 0%, #F7CE68 48%, #E5B758 100%);
+      color: #1A1202;
       padding: 6px 12px;
-      background: linear-gradient(90deg, #997415, #D4AF37, #997415);
-      color: #181308;
       font-size: 12px;
-      font-weight: 800;
-      letter-spacing: 0.4px;
+      font-weight: 700;
+      text-align: center;
+      letter-spacing: 0.5px;
       text-transform: uppercase;
-      flex-shrink: 0;
+      border-bottom: 1px solid rgba(26, 18, 2, 0.2);
+      z-index: 100;
     }
-    html[data-theme=&#34;zulia-gold&#34;] .zulia-maracucho-banner {
-      display: flex;
-    }
+    [data-theme="zulia-gold"] .zulia-banner { display: block; }
+
+    /* Force gold accents in Zulia mode */
+    [data-theme="zulia-gold"] .app-bar { background-color: var(--bg-bar-2) !important; }
+    [data-theme="zulia-gold"] .bottom-nav { background-color: var(--bg-bar) !important; border-top-color: var(--border-color) !important; }
+    [data-theme="zulia-gold"] .send-circle { background: linear-gradient(135deg, #F5C451, #D49B27) !important; }
+    [data-theme="zulia-gold"] .fab-btn { background: linear-gradient(135deg, #F5C451, #D49B27) !important; box-shadow: 0 8px 22px rgba(212, 155, 39, 0.35) !important; }
+    [data-theme="zulia-gold"] .nav-item.active { color: var(--accent-gold) !important; }
+    [data-theme="zulia-gold"] .nav-item.active i { color: var(--accent-gold) !important; }
+
 
     * {
       box-sizing: border-box;
@@ -361,10 +383,9 @@
       background: none; border: none;
       color: var(--text-muted);
       display: flex; flex-direction: column; align-items: center; gap: 3px;
-      font-size: 10px;
-      white-space: nowrap;
+      font-size: 10.5px;
       cursor: pointer;
-      flex: 1; padding: 6px 2px;
+      flex: 1; padding: 6px 0;
       position: relative;
     }
     .nav-item i, .nav-item .nav-emoji { font-size: 19px; line-height: 1; }
@@ -945,7 +966,7 @@
     }
     .send-circle:active { transform: scale(.95); }
 
-    /* ============ BARRA DE ENTRADA ESTILO CHAT ============ */
+    /* ============ BARRA DE ENTRADA ESTILO WHATSAPP ============ */
     .icon-btn {
       background: none; border: none; color: var(--text-muted);
       font-size: 20px; width: 42px; height: 42px; border-radius: 50%;
@@ -1196,31 +1217,9 @@
       box-shadow: 0 4px 18px rgba(0,0,0,.5); display: none;
     }
     .call-overlay.local-on .call-local-video { display: block; }
-    .call-participants-grid {
-      position: absolute; inset: 16px 12px 110px;
-      display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;
-      z-index: 2; align-content: center;
-    }
-    .call-participants-grid[hidden] { display: none; }
-    .call-participant-tile {
-      position: relative; border-radius: 14px; overflow: hidden;
-      background: rgba(34, 30, 40, 0.92); border: 1px solid rgba(255,255,255,0.14);
-      min-height: 150px; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    }
-    .call-participant-tile video { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; }
-    .call-participant-name {
-      position: absolute; bottom: 8px; left: 8px; right: 8px;
-      background: rgba(0,0,0,0.6); color: #fff; font-size: 11.5px; font-weight: 600;
-      padding: 3px 8px; border-radius: 999px; text-align: center;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
     .call-actions {
-      position: absolute; bottom: 26px; left: 14px; right: 14px;
-      padding: 12px 14px; border-radius: 26px;
-      background: rgba(16, 13, 22, 0.84);
-      backdrop-filter: blur(14px);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; z-index: 5;
+      position: absolute; bottom: 40px; left: 0; right: 0;
+      display: flex; gap: 22px; justify-content: center; z-index: 5;
     }
     .call-incoming {
       position: absolute; bottom: 40px; left: 0; right: 0;
@@ -1266,8 +1265,8 @@
     .call-btn.activo { background: var(--accent-gold); color: #10243a; }
     @keyframes latidoEfecto { 50% { opacity: .45; } }
     .call-btn {
-      width: 52px; height: 52px; border-radius: 50%; border: none; cursor: pointer;
-      background: rgba(255,255,255,.16); color: #fff; font-size: 19px;
+      width: 62px; height: 62px; border-radius: 50%; border: none; cursor: pointer;
+      background: rgba(255,255,255,.16); color: #fff; font-size: 22px;
       display: inline-flex; align-items: center; justify-content: center;
       transition: transform .12s ease, background .12s ease;
     }
@@ -1279,7 +1278,7 @@
     /* ============ MODAL ============ */
     .modal-overlay {
       display: none; position: fixed; inset: 0;
-      background: rgba(0,0,0,.72); z-index: 200;
+      background: rgba(0,0,0,.72); z-index: 100;
       align-items: flex-end; justify-content: center;
     }
     .modal-overlay.open { display: flex; }
@@ -1398,7 +1397,7 @@
     }
   ">
     /* =========================================================
-       Whataka · Diseño estilo chat Android en Púrpura Oscuro
+       Whataka · Diseño estilo WhatsApp Android en Púrpura Oscuro
        Paleta Obsidian Purple + Royal Violet + Acento Dorado Mango
        ========================================================= */
     :root {
@@ -1442,53 +1441,6 @@
       --header-h: 56px;
       --nav-h: 64px;
       --bubble-radius: 16px;
-    }
-
-    /* ============ MODO ZULIA DORADO (Solo cuando el usuario activa la bandera del Zulia) ============ */
-    html[data-theme="zulia-gold"] {
-      --bg-main: #181308;
-      --bg-bar: #120E05;
-      --bg-bar-2: #241C0B;
-      --bg-card: #2B220D;
-      --bg-panel: #362A10;
-      --bg-panel-hover: #453615;
-      --wallpaper: #181308;
-      --blue-primary: #D4AF37;
-      --blue-deep: #997415;
-      --blue-dark: #664C0A;
-      --blue-glow: #FFE082;
-      --purple-primary: #D4AF37;
-      --purple-deep: #997415;
-      --purple-dark: #664C0A;
-      --purple-glow: #FFE082;
-      --accent: #FFD54F;
-      --accent-gold: #FFD54F;
-      --bubble-out: #B8860B;
-      --bubble-out-2: #7A5805;
-      --bubble-in: #2B220D;
-      --text-main: #FFF4D2;
-      --text-muted: #E6D298;
-      --text-dim: #B8A366;
-      --border-color: rgba(255, 213, 79, 0.28);
-      --divider: rgba(255, 213, 79, 0.14);
-    }
-
-    .zulia-maracucho-banner {
-      display: none;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 6px 12px;
-      background: linear-gradient(90deg, #997415, #D4AF37, #997415);
-      color: #181308;
-      font-size: 12px;
-      font-weight: 800;
-      letter-spacing: 0.4px;
-      text-transform: uppercase;
-      flex-shrink: 0;
-    }
-    html[data-theme="zulia-gold"] .zulia-maracucho-banner {
-      display: flex;
     }
 
     * {
@@ -1733,10 +1685,9 @@
       background: none; border: none;
       color: var(--text-muted);
       display: flex; flex-direction: column; align-items: center; gap: 3px;
-      font-size: 10px;
-      white-space: nowrap;
+      font-size: 10.5px;
       cursor: pointer;
-      flex: 1; padding: 6px 2px;
+      flex: 1; padding: 6px 0;
       position: relative;
     }
     .nav-item i, .nav-item .nav-emoji { font-size: 19px; line-height: 1; }
@@ -1851,17 +1802,6 @@
       line-height: 1.45;
       margin: 12px 0;
     }
-    .diag-row {
-      display: flex; gap: 10px; align-items: flex-start;
-      padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.06);
-    }
-    .diag-row:last-of-type { border-bottom: none; }
-    .diag-row strong { display: block; font-size: 13.5px; color: var(--text-main); }
-    .diag-row p { font-size: 12.5px; color: var(--text-muted); margin: 2px 0 0; word-break: break-word; }
-    .diag-dot { width: 9px; height: 9px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; background: #8a94a6; }
-    .diag-dot.ok { background: #34c759; }
-    .diag-dot.aviso { background: #ffc107; }
-    .diag-dot.fallo { background: #ff453a; }
     .setting-item > i { font-size: 19px; color: var(--accent); width: 26px; text-align: center; flex-shrink: 0; }
     .setting-item h4 { font-size: 15.5px; color: var(--text-main); font-weight: 500; }
     .setting-item p { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
@@ -2219,22 +2159,6 @@
     }
     .encryption-banner i { font-size: 11px; }
 
-    .key-warning {
-      display: flex; gap: 10px; align-items: flex-start;
-      margin: 8px 12px 0; padding: 10px 12px; border-radius: 12px;
-      border: 1px solid rgba(255,193,7,.45); background: rgba(255,193,7,.12);
-      color: #ffe082; font-size: 12.5px;
-    }
-    .key-warning[hidden] { display: none; }
-    .key-warning > i { font-size: 16px; margin-top: 1px; }
-    .key-warning strong { display: block; font-size: 13px; color: #ffd54f; margin-bottom: 2px; }
-    .key-warning p { margin: 0; line-height: 1.4; color: #ffe8a3; }
-    .key-warning button {
-      margin-left: auto; align-self: center; flex-shrink: 0;
-      background: none; border: 1px solid rgba(255,193,7,.5); color: #ffd54f;
-      border-radius: 999px; padding: 5px 9px; font-size: 12px; cursor: pointer;
-    }
-
     .net-banner {
       display: flex; align-items: center; justify-content: center; gap: 10px;
       background-color: #7a2b2b; color: #ffe3e3;
@@ -2344,7 +2268,7 @@
     }
     .send-circle:active { transform: scale(.95); }
 
-    /* ============ BARRA DE ENTRADA ESTILO CHAT ============ */
+    /* ============ BARRA DE ENTRADA ESTILO WHATSAPP ============ */
     .icon-btn {
       background: none; border: none; color: var(--text-muted);
       font-size: 20px; width: 42px; height: 42px; border-radius: 50%;
@@ -2384,17 +2308,6 @@
       font-size: 40px; padding: 8px; line-height: 1;
     }
     .sticker-grid button:active { background: rgba(255,255,255,.1); }
-    .sticker-pack-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-    .pack-row {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 9px 0; border-bottom: 1px solid var(--divider);
-    }
-    .pack-row p { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
-    .pack-code {
-      background: rgba(0,0,0,.28); border-radius: 10px; padding: 10px;
-      font-size: 11px; line-height: 1.45; overflow: auto; max-height: 220px;
-      white-space: pre; color: var(--text-main);
-    }
 
     /* Menú de adjuntos (clip) */
     .attach-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; padding: 8px 0; }
@@ -2606,31 +2519,9 @@
       box-shadow: 0 4px 18px rgba(0,0,0,.5); display: none;
     }
     .call-overlay.local-on .call-local-video { display: block; }
-    .call-participants-grid {
-      position: absolute; inset: 16px 12px 110px;
-      display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;
-      z-index: 2; align-content: center;
-    }
-    .call-participants-grid[hidden] { display: none; }
-    .call-participant-tile {
-      position: relative; border-radius: 14px; overflow: hidden;
-      background: rgba(34, 30, 40, 0.92); border: 1px solid rgba(255,255,255,0.14);
-      min-height: 150px; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    }
-    .call-participant-tile video { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; }
-    .call-participant-name {
-      position: absolute; bottom: 8px; left: 8px; right: 8px;
-      background: rgba(0,0,0,0.6); color: #fff; font-size: 11.5px; font-weight: 600;
-      padding: 3px 8px; border-radius: 999px; text-align: center;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
     .call-actions {
-      position: absolute; bottom: 26px; left: 14px; right: 14px;
-      padding: 12px 14px; border-radius: 26px;
-      background: rgba(16, 13, 22, 0.84);
-      backdrop-filter: blur(14px);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; z-index: 5;
+      position: absolute; bottom: 40px; left: 0; right: 0;
+      display: flex; gap: 22px; justify-content: center; z-index: 5;
     }
     .call-incoming {
       position: absolute; bottom: 40px; left: 0; right: 0;
@@ -2676,8 +2567,8 @@
     .call-btn.activo { background: var(--accent-gold); color: #10243a; }
     @keyframes latidoEfecto { 50% { opacity: .45; } }
     .call-btn {
-      width: 52px; height: 52px; border-radius: 50%; border: none; cursor: pointer;
-      background: rgba(255,255,255,.16); color: #fff; font-size: 19px;
+      width: 62px; height: 62px; border-radius: 50%; border: none; cursor: pointer;
+      background: rgba(255,255,255,.16); color: #fff; font-size: 22px;
       display: inline-flex; align-items: center; justify-content: center;
       transition: transform .12s ease, background .12s ease;
     }
@@ -2689,7 +2580,7 @@
     /* ============ MODAL ============ */
     .modal-overlay {
       display: none; position: fixed; inset: 0;
-      background: rgba(0,0,0,.72); z-index: 200;
+      background: rgba(0,0,0,.72); z-index: 100;
       align-items: flex-end; justify-content: center;
     }
     .modal-overlay.open { display: flex; }
@@ -2806,44 +2697,6 @@
       0% { transform: translateX(-120%); }
       100% { transform: translateX(320%); }
     }
-    /* ============ REJILLAS DEL INICIO ============ */
-    .dash-top-grid, .dash-mid-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .dash-top-grid > *, .dash-mid-grid > * { min-width: 0; }
-    .dash-gold-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    .dash-gold-btn { min-width: 0; }
-    .dash-gold-btn span { white-space: normal; line-height: 1.15; font-size: 9.5px; }
-    .dash-call-label { white-space: normal; }
-    .dash-vacio h5, .dash-vacio p { white-space: normal; overflow: visible; text-overflow: clip; }
-
-    /* ============ TELÉFONOS PEQUEÑOS ============ */
-    @media (max-width: 400px) {
-      :root { --header-h: 52px; --nav-h: 58px; }
-      .app-bar { padding-left: 10px; padding-right: 6px; gap: 6px; }
-      .brand { gap: 8px; }
-      .brand h1 { font-size: 17px; }
-      .app-bar-actions { gap: 2px; }
-      .app-bar-actions button { width: 36px; height: 36px; font-size: 17px; }
-      .chat-row { padding: 8px 10px; gap: 10px; }
-      .avatar { width: 44px; height: 44px; font-size: 19px; }
-      .chat-meta h4 { font-size: 14.5px; }
-      .last-msg { font-size: 12.5px; }
-      .nav-item { font-size: 9px; }
-      .nav-item i, .nav-item .nav-emoji { font-size: 17px; }
-      .quantum-setting-item { padding: 10px 12px; }
-    }
-    @media (max-width: 360px) {
-      .dashboard-container { padding: 10px 8px; gap: 10px; }
-      .dash-gold-btn { padding: 9px 2px; }
-      .dash-gold-btn span { font-size: 8.5px; }
-      .dash-tile h3 { font-size: 14px; }
-    }
-    @media (max-width: 340px) {
-      .brand h1 { font-size: 15px; }
-      .app-bar-actions button { width: 34px; height: 34px; font-size: 16px; }
-      .chat-row { padding: 7px 8px; gap: 8px; }
-      .avatar { width: 40px; height: 40px; font-size: 17px; }
-      .nav-item { font-size: 8.5px; letter-spacing: -.2px; }
-    }
   </style>
 </head>
 <body>
@@ -2880,28 +2733,17 @@
       <img class="splash-mango" src="./icons/mango-portada.png" alt="Mango de Whataka" decoding="async">
       <h1>Whataka</h1>
       <p>SOMOS LA PEPA DEL QUESO</p>
-      <div class="splash-bar"><i></i></div>
+      <div class="splash-bar"><i></i></div><div class="zulia-banner" id="zulia-banner" hidden><svg class="w-6 h-4 inline-block me-2" viewBox="0 0 60 40" aria-hidden="true"><rect width="60" height="20" y="0" fill="#0052B4"></rect><rect width="60" height="20" y="20" fill="#0B0B0F"></rect><circle cx="30" cy="20" r="7.5" fill="#F4C430"></circle><polygon points="34,11 26,20 30,20 26,29 35,19 31,19" fill="#FFFFFF"></polygon></svg>Aquí solo se habla MARACUCHO</div>
     </div>
 
     <!-- ============ PANTALLA PRINCIPAL ============ -->
     <div id="home-screen" class="screen active">
-      <div id="zulia-maracucho-banner" class="zulia-maracucho-banner" aria-live="polite">
-        <svg width="22" height="14" viewBox="0 0 22 14" aria-hidden="true" style="border-radius:2px;flex-shrink:0;">
-          <rect width="22" height="7" fill="#0038A8"></rect>
-          <rect y="7" width="22" height="7" fill="#111111"></rect>
-          <circle cx="11" cy="7" r="3.4" fill="#FFD54F"></circle>
-        </svg>
-        <span>Aquí solo se habla MARACUCHO</span>
-      </div>
       <header class="app-bar">
         <div class="brand">
           <svg class="wt-logo wt-logo--sm" viewBox="0 0 96 96" aria-hidden="true"><use href="#wt-logo"></use></svg>
           <h1 id="brand-title">Whataka</h1>
         </div>
         <div class="app-bar-actions" id="bar-actions-dashboard">
-          <button id="btn-dash-idioma" title="Idioma y Región" aria-label="Idioma y Región">
-            <span id="dash-idioma-flag" style="font-size:18px;line-height:1;">🇻🇪</span>
-          </button>
           <button id="btn-dash-headset" title="Perfil y Soporte" aria-label="Perfil y Soporte"><i class="fa-solid fa-headset" style="font-size: 19px; color: var(--accent);"></i></button>
           <button id="btn-sala" title="Sala de donaciones" aria-label="Sala de donaciones"><i class="fa-solid fa-mug-hot" aria-hidden="true"></i></button>
         </div>
@@ -2944,8 +2786,8 @@
           <div class="dash-top-grid">
             <div class="dash-tile" id="dash-tile-video">
               <div class="dash-tile-icon"><i class="fa-solid fa-video"></i></div>
-              <h3>Videollamadas</h3>
-              <p>Entrar a la sala</p>
+              <h3>Video Calls</h3>
+              <p>Join Group Sync</p>
               <div class="dash-avatar-stack">
                 <span class="stack-avatar"><i class="fa-solid fa-user"></i></span>
                 <span class="stack-avatar"><i class="fa-solid fa-user"></i></span>
@@ -2959,8 +2801,8 @@
                 <i class="fa-solid fa-comment-dots"></i>
                 <span class="dash-tile-badge" id="dash-msg-badge">3</span>
               </div>
-              <h3>Mensajes</h3>
-              <p id="dash-msg-sub">Sin mensajes nuevos</p>
+              <h3>Messages</h3>
+              <p id="dash-msg-sub">New from Whataka</p>
               <div class="dash-avatar-stack">
                 <span class="stack-avatar"><i class="fa-solid fa-user"></i></span>
                 <span class="stack-avatar"><i class="fa-solid fa-user"></i></span>
@@ -2971,11 +2813,21 @@
           <!-- MIDDLE SECTION (TEAM SYNC + ACTIVE CALL PREVIEW) -->
           <div class="dash-mid-grid">
             <div class="dash-card">
-              <div class="dash-card-title">Tus contactos</div>
+              <div class="dash-card-title">Whataka Team Sync</div>
               <div class="dash-sync-list" id="dash-sync-list">
-                <div class="dash-sync-info dash-vacio">
-                  <h5>Aún no tienes contactos</h5>
-                  <p>Añade un código wt1… para empezar</p>
+                <div class="dash-sync-item" id="dash-peer-demo-1">
+                  <div class="sync-avatar" style="background:#285e8e;">P</div>
+                  <div class="dash-sync-info">
+                    <h5>Project Beta</h5>
+                    <p>Recent files messages at…</p>
+                  </div>
+                </div>
+                <div class="dash-sync-item" id="dash-peer-demo-2">
+                  <div class="sync-avatar" style="background:#4a2b6d;">S</div>
+                  <div class="dash-sync-info">
+                    <h5>Sarah L.</h5>
+                    <p>Project files messages at…</p>
+                  </div>
                 </div>
               </div>
             </div>
@@ -2998,7 +2850,7 @@
                   <button class="dash-call-btn btn-hangup" id="dash-btn-hangup" title="Llamada"><i class="fa-solid fa-phone"></i></button>
                   <button class="dash-call-btn" id="dash-btn-cam" title="Cámara"><i class="fa-solid fa-video"></i></button>
                 </div>
-                <span class="dash-call-label">Llamada de prueba</span>
+                <span class="dash-call-label">Test Call Ready</span>
               </div>
             </div>
           </div>
@@ -3007,19 +2859,19 @@
           <div class="dash-gold-grid">
             <button class="dash-gold-btn" id="dash-gold-contacts">
               <i class="fa-solid fa-address-book"></i>
-              <span>Contactos</span>
+              <span>Contacts</span>
             </button>
             <button class="dash-gold-btn" id="dash-gold-group">
               <i class="fa-solid fa-user-group"></i>
-              <span>Grupos</span>
+              <span>Group Setup</span>
             </button>
             <button class="dash-gold-btn" id="dash-gold-share">
               <i class="fa-solid fa-arrow-up-from-bracket"></i>
-              <span>Compartir</span>
+              <span>Share File</span>
             </button>
             <button class="dash-gold-btn" id="dash-gold-calendar">
               <i class="fa-solid fa-calendar-days"></i>
-              <span>Calendario</span>
+              <span>Calendar Sync</span>
             </button>
           </div>
         </div>
@@ -3114,26 +2966,26 @@
           <div class="stats-grid">
             <div class="stat-box">
               <span class="stat-val" id="m-relay">0</span>
-              <span class="stat-lbl">Mensajes reenviados</span>
+              <span class="stat-lbl">Relay Units</span>
             </div>
             <div class="stat-box">
               <span class="stat-val" id="m-uptime">0</span>
-              <span class="stat-lbl">Minutos conectado</span>
+              <span class="stat-lbl">Minutos Uptime</span>
             </div>
             <div class="stat-box">
-              <span class="stat-val" id="m-call">0</span>
-              <span class="stat-lbl">Llamadas</span>
+              <span class="stat-val" id="m-store">0</span>
+              <span class="stat-lbl">Store Units</span>
             </div>
             <div class="stat-box highlight">
-              <span class="stat-val" id="m-premio">0</span>
-              <span class="stat-lbl">WTK pendientes</span>
+              <span class="stat-val" id="m-score">0.00</span>
+              <span class="stat-lbl">Score WTK</span>
             </div>
           </div>
 
           <button class="primary-btn" id="btn-send-report">
             <i class="fa-solid fa-file-signature"></i> Firmar y Reclamar WTK on-chain
           </button>
-          <p class="hint-text" id="report-log">El relé mide tu actividad, firma un vale y el contrato de WTK en Polygon Amoy te paga. Solo cuenta lo que el relé ve pasar: mensajes reenviados, minutos conectado y llamadas.</p>
+          <p class="hint-text" id="report-log">Los reportes se firman criptográficamente y el contrato WhaTakaMiningRewards paga los WTK a tu wallet.</p>
 
           <div class="stat-box" id="practica-card" style="margin-top: 12px;">
             <span class="stat-val" style="font-size: 15px;">🎓 ¿Primera vez? Practica sin dinero</span>
@@ -3167,8 +3019,8 @@
             <div class="quantum-setting-item" id="btn-change-name">
               <div class="quantum-setting-icon"><i class="fa-regular fa-circle-user"></i></div>
               <div class="quantum-setting-content">
-                <h4>PERFIL</h4>
-                <p>Mira y edita tu perfil</p>
+                <h4>PROFILE</h4>
+                <p>View and edit your profile</p>
               </div>
             </div>
 
@@ -3176,7 +3028,7 @@
             <div class="quantum-setting-item" id="btn-security-info">
               <div class="quantum-setting-icon"><i class="fa-solid fa-shield-halved"></i></div>
               <div class="quantum-setting-content">
-                <h4>CUENTA</h4>
+                <h4>ACCOUNT</h4>
                 <p>Privacidad, seguridad, cambio de código</p>
               </div>
             </div>
@@ -3195,7 +3047,7 @@
               <div class="quantum-setting-icon"><i class="fa-regular fa-comment-dots"></i></div>
               <div class="quantum-setting-content">
                 <h4>CHATS</h4>
-                <p>Tema, fondo e historial</p>
+                <p>Theme, wallpaper, chat history</p>
               </div>
             </div>
 
@@ -3203,338 +3055,37 @@
             <div class="quantum-setting-item" id="btn-permissions">
               <div class="quantum-setting-icon"><i class="fa-regular fa-bell"></i></div>
               <div class="quantum-setting-content">
-                <h4>AVISOS</h4>
+                <h4>NOTIFICATIONS</h4>
                 <p id="avisos-estado">Comprobando avisos de llamada…</p>
               </div>
-            </div>
 
-            <!-- 4b. TIPO DE REPIQUE -->
-            <div class="quantum-setting-item" id="btn-repique">
-              <div class="quantum-setting-icon"><i class="fa-solid fa-music"></i></div>
-              <div class="quantum-setting-content">
-                <h4>TIPO DE REPIQUE</h4>
-                <p id="repique-estado">Tono actual: Clásico Whataka</p>
-              </div>
-            </div>
-
-            <!-- 4c. DIAGNÓSTICO DE REPIQUE (APP CERRADA) -->
-            <div class="quantum-setting-item" id="btn-diagnostico-repique">
-              <div class="quantum-setting-icon"><i class="fa-solid fa-phone-volume"></i></div>
-              <div class="quantum-setting-content">
-                <h4>DIAGNÓSTICO DE REPIQUE</h4>
-                <p id="diagnostico-repique-estado">Verifica avisos, PWA y batería para sonar con la app cerrada</p>
-              </div>
-            </div>
-
-            <!-- 4d. IDIOMA Y REGIÓN (MULTI-LENGUAJE + ZULIA) -->
+            <!-- 4c. IDIOMA Y REGION + MODO DORADO ZULIA -->
             <div class="quantum-setting-item" id="btn-idioma-region">
               <div class="quantum-setting-icon"><i class="fa-solid fa-globe"></i></div>
               <div class="quantum-setting-content">
                 <h4>IDIOMA Y REGIÓN</h4>
-                <p id="idioma-region-estado">Español · Multi-lenguaje global</p>
+                <p id="idioma-region-estado">Español (Venezuela) · Zulia: <span id="zulia-toggle" class="toggle-badge">OFF</span></p>
               </div>
             </div>
 
-            <!-- 4e. TRADUCTOR MARACUCHO -->
+            <!-- 4d. TRADUCTOR MARACUCHO -->
             <div class="quantum-setting-item" id="btn-traductor-maracucho">
               <div class="quantum-setting-icon"><i class="fa-solid fa-language"></i></div>
               <div class="quantum-setting-content">
                 <h4>TRADUCTOR MARACUCHO</h4>
-                <p>Español ↔ maracucho, para escribir con gracia</p>
+                <p>Diccionario y traductor al maracucho</p>
               </div>
             </div>
 
-            <!-- 4f. REPETIDOR TURN -->
-            <div class="quantum-setting-item" id="btn-turn-propio">
-              <div class="quantum-setting-icon"><i class="fa-solid fa-tower-broadcast"></i></div>
+            <!-- 4e. DIAGNOSTICO DE REPIQUE -->
+            <div class="quantum-setting-item" id="btn-diagnostico-repique">
+              <div class="quantum-setting-icon"><i class="fa-solid fa-wifi-exclamation"></i></div>
               <div class="quantum-setting-content">
-                <h4>REPETIDOR TURN</h4>
-                <p>Solo si quieres uno distinto al del servidor</p>
+                <h4>DIAGNÓSTICO DE REPIQUE</h4>
+                <p id="diagnostico-estado">Prueba de conexión de llamada</p>
               </div>
             </div>
 
-            <!-- 5. DATOS Y RED -->
-            <div class="quantum-setting-item" id="btn-relay">
-              <div class="quantum-setting-icon"><i class="fa-solid fa-cloud-arrow-up"></i></div>
-              <div class="quantum-setting-content">
-                <h4>DATOS Y RED</h4>
-                <p>Red, descargas y relé (<span id="relay-display">…</span>)</p>
-              </div>
             </div>
 
-            <!-- 5b. VACIAR CONVERSACIONES -->
-            <div class="quantum-setting-item" id="btn-vaciar-chats">
-              <div class="quantum-setting-icon"><i class="fa-solid fa-broom"></i></div>
-              <div class="quantum-setting-content">
-                <h4>VACIAR CONVERSACIONES</h4>
-                <p>Borra los mensajes de este teléfono y deja los contactos</p>
-              </div>
-            </div>
-
-            <!-- 6. DIAGNÓSTICO -->
-            <div class="quantum-setting-item" id="btn-diagnostico">
-              <div class="quantum-setting-icon"><i class="fa-solid fa-stethoscope"></i></div>
-              <div class="quantum-setting-content">
-                <h4>DIAGNÓSTICO</h4>
-                <p>Relé, avisos, permisos y almacenamiento</p>
-              </div>
-            </div>
-
-            <!-- 7. AYUDA -->
-            <div class="quantum-setting-item" id="btn-referidos">
-              <div class="quantum-setting-icon"><i class="fa-regular fa-circle-question"></i></div>
-              <div class="quantum-setting-content">
-                <h4>AYUDA</h4>
-                <p>Ayuda, contacto, condiciones y referidos (<span id="ref-resumen">0</span>)</p>
-              </div>
-            </div>
-
-            <!-- 8. ACERCA DE -->
-            <div class="quantum-setting-item" id="copy-peer-btn">
-              <div class="quantum-setting-icon"><i class="fa-solid fa-circle-info"></i></div>
-              <div class="quantum-setting-content">
-                <h4>ACERCA DE</h4>
-                <p>Versión <span id="app-version">…</span>, legal · Peer ID: <span id="full-peer-display" class="truncate">…</span></p>
-              </div>
-            </div>
-
-            <!-- Blockchain / Token / Wallet de Whataka -->
-            <div class="quantum-setting-item" id="btn-walletconnect">
-              <div class="quantum-setting-icon"><i class="fa-solid fa-wallet"></i></div>
-              <div class="quantum-setting-content">
-                <h4>CARTERA Y WTK</h4>
-                <p id="wc-display">MetaMask &amp; Whataka WTK</p>
-              </div>
-            </div>
-
-            <div class="quantum-setting-item" id="btn-deploy-token">
-              <div class="quantum-setting-icon"><i class="fa-solid fa-coins"></i></div>
-              <div class="quantum-setting-content">
-                <h4>DESPLEGAR TOKEN</h4>
-                <p>Crea tu moneda de minería en Polygon</p>
-              </div>
-            </div>
-
-            <div class="quantum-setting-item" id="btn-change-photo" style="display:none;">
-              <p id="photo-status"></p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- BARRA DE NAVEGACIÓN INFERIOR (ESTILO QUANTUMCALL / WHATAKA) -->
-      <nav class="bottom-nav">
-        <button class="nav-item active" data-target="tab-dashboard">
-          <i class="fa-solid fa-house"></i>
-          <span>Inicio</span>
-        </button>
-        <button class="nav-item" data-target="tab-chats">
-          <i class="fa-solid fa-comment"></i>
-          <span>Chats</span>
-        </button>
-        <button class="nav-item" data-target="tab-calls">
-          <i class="fa-solid fa-phone"></i>
-          <span>Llamadas</span>
-        </button>
-        <button class="nav-item" data-target="tab-mining">
-          <i class="fa-solid fa-coins"></i>
-          <span>Minería</span>
-        </button>
-        <button class="nav-item" data-target="tab-settings">
-          <i class="fa-solid fa-gear"></i>
-          <span>Ajustes</span>
-        </button>
-        <!-- El manual de uso, al final y siempre a mano -->
-        <button class="nav-item" id="nav-manual" type="button" aria-label="Manual de uso">
-          <span class="nav-emoji">📖</span>
-          <span>Manual</span>
-        </button>
-      </nav>
-    </div>
-
-    <!-- ============ PANTALLA DE CONVERSACIÓN ============ -->
-    <div id="chat-screen" class="screen">
-      <header class="chat-top-bar">
-        <button id="btn-back-chats" class="back-btn"><i class="fa-solid fa-arrow-left"></i></button>
-        <div class="avatar purple-bg small" id="active-chat-avatar"><span class="mango-avatar">🥭</span></div>
-        <div class="chat-peer-details" id="btn-peer-security">
-          <h4 id="active-chat-name">Contacto</h4>
-          <span id="active-chat-sub">Cifrado de extremo a extremo</span>
-        </div>
-        <div class="chat-actions">
-          <button id="btn-video-call" title="Videollamada P2P"><i class="fa-solid fa-video"></i></button>
-          <button id="btn-voice-call" title="Llamada P2P"><i class="fa-solid fa-phone"></i></button>
-          <button id="btn-verify-keys" title="Verificar Claves"><i class="fa-solid fa-lock"></i></button>
-        </div>
-      </header>
-
-      <div class="encryption-banner">
-        <i class="fa-solid fa-lock"></i> Los mensajes y llamadas en Whataka están cifrados de extremo a extremo mediante nodos P2P.
-      </div>
-
-      <div class="key-warning" id="key-warning" hidden>
-        <i class="fa-solid fa-triangle-exclamation"></i>
-        <div>
-          <strong>La clave de seguridad cambió</strong>
-          <p id="key-warning-text"></p>
-        </div>
-        <button id="key-warning-verify" type="button">Verificar</button>
-      </div>
-
-      <div class="messages-area" id="messages-area"></div>
-
-      <div class="input-bar" id="input-bar">
-        <div class="input-pill" id="input-pill">
-          <button class="icon-btn in-pill" id="btn-emoji" title="Emojis y stickers"><i class="fa-regular fa-face-smile"></i></button>
-          <input type="text" id="msg-input" placeholder="Mensaje">
-          <button class="icon-btn in-pill" id="btn-attach" title="Adjuntar"><i class="fa-solid fa-paperclip"></i></button>
-          <button class="icon-btn in-pill" id="btn-camera" title="Cámara"><i class="fa-solid fa-camera"></i></button>
-        </div>
-        <button id="btn-mic" class="icon-btn" title="Grabar nota de voz"><i class="fa-solid fa-microphone"></i></button>
-        <button id="btn-send-msg" class="send-circle" title="Enviar"><i class="fa-solid fa-paper-plane"></i></button>
-      </div>
-
-      <div class="emoji-panel" id="emoji-panel">
-        <div class="emoji-tabs">
-          <button data-panel="emoji" class="active">Emojis</button>
-          <button data-panel="stickers">Stickers</button>
-        </div>
-        <div id="emoji-body"></div>
-      </div>
-    </div>
-
-    <!-- ============ SALA DE DONACIONES ============ -->
-    <div id="sala-screen" class="screen">
-      <header class="chat-top-bar">
-        <button id="btn-back-sala" class="back-btn"><i class="fa-solid fa-arrow-left"></i></button>
-        <div class="chat-peer-details">
-          <h4>☕ Sala de donaciones</h4>
-          <span id="sala-sub">Ayuda a mantener Whataka viva</span>
-        </div>
-      </header>
-      <div class="sala-body" id="sala-body">
-        <p class="sala-intro" id="sala-intro"></p>
-
-        <!-- Taza de café: donación de $1 -->
-        <div class="sala-card">
-          <h3><span class="sala-emoji">☕</span> Invítame un café <span class="sala-badge paypal">PayPal</span></h3>
-          <p class="sala-sub">Donación de $1 con PayPal.me. Al terminar, elige un sticker para enviar.</p>
-          <button class="primary-btn sala-verde" id="sala-cafe">☕ Invítame un café ($1)</button>
-        </div>
-
-        <!-- Dos manitas: mantener la app viva -->
-        <div class="sala-card">
-          <h3><span class="sala-emoji">🤲🏽</span> Mantén Whataka viva <span class="sala-badge paypal">PayPal</span></h3>
-          <p class="sala-sub">Donación voluntaria con PayPal.me para pagar el servidor y el dominio.</p>
-          <div class="sala-costes" id="sala-costes"></div>
-          <button class="primary-btn" id="sala-donar">🤲🏽 Donar (voluntario)</button>
-        </div>
-
-        <!-- Enviar y recibir donaciones en WTK -->
-        <div class="sala-card">
-          <h3><span class="sala-emoji">💜</span> Enviar y recibir donaciones <span class="sala-badge cripto">Cripto · WTK</span></h3>
-          <p class="sala-sub">Las donaciones en cripto son en WTK, el token de Whataka en Polygon. Transferencia directa, sin custodia: la app nunca toca el token.</p>
-
-          <p class="sala-sub" style="color:var(--text-main);font-weight:600;margin-bottom:6px;">Tu dirección para recibir</p>
-          <div class="sala-dir" id="sala-mi-dir">Conecta tu cartera para ver tu dirección</div>
-          <div class="sala-fila" style="margin-bottom:14px;">
-            <button class="primary-btn" id="sala-conectar">🦊 Conectar cartera</button>
-            <button class="primary-btn" id="sala-copiar">📋 Copiar</button>
-          </div>
-
-          <p class="sala-sub" style="color:var(--text-main);font-weight:600;margin-bottom:6px;">Enviar una donación</p>
-          <p class="sala-sub" id="sala-destino" style="font-size:12.5px;margin-bottom:8px;">Destino de las donaciones: —</p>
-          <button class="primary-btn sala-morado" id="sala-enviar" style="margin-bottom:12px;">💜 Enviar donación en WTK</button>
-
-          <p class="sala-sub" style="color:var(--text-main);font-weight:600;margin-bottom:6px;">Cómo enviar (paso a paso)</p>
-          <ol class="sala-pasos" id="sala-guia-enviar"></ol>
-
-          <p class="sala-sub" style="color:var(--text-main);font-weight:600;margin-bottom:6px;">Cómo recibir (paso a paso)</p>
-          <ol class="sala-pasos" id="sala-guia-recibir"></ol>
-        </div>
-
-        <!-- Cambiar WTK por otro token en un DEX -->
-        <div class="sala-card">
-          <h3><span class="sala-emoji">🔄</span> Cambiar WTK en un DEX <span class="sala-badge cripto">Cripto</span></h3>
-          <p class="sala-sub">Si quieres convertir tus WTK en otro token, el cambio lo haces tú en un DEX. La app solo te lleva.</p>
-          <ol class="sala-pasos" id="sala-guia-cambiar"></ol>
-          <button class="primary-btn" id="sala-dex">🔄 Abrir el DEX</button>
-          <p class="sala-aviso" id="sala-dex-aviso"></p>
-        </div>
-
-        <p class="sala-aviso" id="sala-legal" style="text-align:center;margin-top:4px;"></p>
-      </div>
-    </div>
-
-    <!-- MODAL GENÉRICO -->
-    <div id="modal-overlay" class="modal-overlay">
-      <div class="modal-sheet">
-        <div class="modal-top">
-          <h3 id="modal-title">Título</h3>
-          <button id="modal-close">×</button>
-        </div>
-        <div id="modal-body" class="modal-content-body"></div>
-      </div>
-    </div>
-
-    <!-- OVERLAY DE LLAMADA (audio/vídeo P2P) -->
-    <div id="call-overlay" class="call-overlay">
-      <video id="call-remote-video" class="call-remote-video" playsinline autoplay></video>
-      <div id="call-participants-grid" class="call-participants-grid" hidden></div>
-      <div class="call-stage" id="call-stage">
-        <div class="avatar call-avatar" id="call-avatar" style="width:96px;height:96px;font-size:42px"></div>
-        <h3 id="call-name" class="call-name">Contacto</h3>
-        <p id="call-status" class="call-status">Llamando…</p>
-        <p id="call-timer" class="call-timer"></p>
-      </div>
-      <video id="call-local-video" class="call-local-video" playsinline autoplay muted></video>
-      <div class="call-actions" id="call-actions">
-        <button id="call-flip-cam" class="call-btn" title="Voltear cámara"><i class="fa-solid fa-camera-rotate"></i></button>
-        <button id="call-toggle-speaker" class="call-btn" title="Altavoz"><i class="fa-solid fa-volume-high"></i></button>
-        <button id="call-toggle-video" class="call-btn" title="Activar/desactivar cámara"><i class="fa-solid fa-video"></i></button>
-        <button id="call-toggle-mute" class="call-btn" title="Silenciar micrófono"><i class="fa-solid fa-microphone"></i></button>
-        <button id="call-add-peer" class="call-btn" title="Añadir persona (llamada múltiple)"><i class="fa-solid fa-user-plus"></i></button>
-        <button id="call-open-chat" class="call-btn" title="Enviar fotos, ubicación o documentos"><i class="fa-solid fa-comment-dots"></i></button>
-        <button id="call-efectos-btn" class="call-btn" title="Fondos, filtros y efectos" style="display:none"><i class="fa-solid fa-wand-magic-sparkles"></i></button>
-        <button id="call-hangup" class="call-btn call-btn-danger" title="Colgar"><i class="fa-solid fa-phone-slash"></i></button>
-      </div>
-      <div class="call-efectos" id="call-efectos" hidden>
-        <div class="call-efectos-barra">
-          <strong>Efectos</strong>
-          <button type="button" id="call-efectos-cerrar" aria-label="Cerrar"><i class="fa-solid fa-xmark"></i></button>
-        </div>
-        <p class="call-efectos-titulo">Sombrero</p>
-        <div class="call-efectos-fila" id="call-efectos-sombreros"></div>
-        <p class="call-efectos-titulo">Careta</p>
-        <div class="call-efectos-fila" id="call-efectos-caretas"></div>
-        <p class="call-efectos-titulo">Fondo</p>
-        <div class="call-efectos-fila" id="call-efectos-fondos"></div>
-        <p class="call-efectos-titulo">Filtro</p>
-        <div class="call-efectos-fila" id="call-efectos-filtros"></div>
-        <p class="call-efectos-titulo">Efecto animado</p>
-        <div class="call-efectos-fila" id="call-efectos-ambientes"></div>
-      </div>
-      <div class="call-incoming" id="call-incoming" hidden>
-        <button id="call-accept" class="call-btn call-btn-accept" title="Aceptar"><i class="fa-solid fa-phone"></i></button>
-        <button id="call-reject" class="call-btn call-btn-danger" title="Rechazar"><i class="fa-solid fa-phone-slash"></i></button>
-      </div>
-    </div>
-
-    <div class="toast" id="toast"></div>
-  </div>
-
-  <script src="./vendor/ethers.umd.min.js"></script>
-  <script src="./lib/niveles.js?v=108"></script>
-  <script src="./lib/referidos.js?v=108"></script>
-  <script src="./lib/donaciones.js?v=108"></script>
-  <script src="./lib/stickers.js?v=108"></script>
-  <script src="./lib/llamadas.js?v=108"></script>
-  <script src="./lib/maracucho.js?v=108"></script>
-  <script src="./lib/turn.js?v=108"></script>
-  <script src="./lib/disfraces.js?v=108"></script>
-  <script src="./lib/efectos.js?v=108"></script>
-  <script src="./lib/relay-url.js?v=108"></script>
-  <script src="./lib/seguridad.js?v=108"></script>
-  <script src="./app.js?v=108"></script>
-</body>
-</html>
+            <!-- 4b. TIPO DE REPIQUE -->

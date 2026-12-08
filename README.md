@@ -46,29 +46,12 @@ presencia de los nodos, pero nunca ve el texto en claro.
 > 🥗 ¿Cómo recibo dinero para subsistir con la app? Lee
 > [`docs/COMO-RECIBIR-DINERO.md`](docs/COMO-RECIBIR-DINERO.md): el orden correcto,
 > Stripe, cuántos usuarios necesitas y el plan paso a paso.
->
-> 🖥️ ¿Quieres tu propio relé o un respaldo? Lee
-> [`docs/AUTOALOJAR-RELE.md`](docs/AUTOALOJAR-RELE.md): Docker Compose, Caddy,
-> disco persistente, métricas y validación de identidad.
-
-## Novedades de esta versión
-
-- **Packs de stickers importables** con formato propio `WHATAKA-STICKERS-1`.
-  Se guardan en el teléfono y los stickers viajan con su emoji y animación.
-- **Varios relés**: la app prueba el siguiente si el principal no responde.
-- **Persistencia del relé** en `DATA_DIR/relay-state.json` cuando hay un volumen
-  que no se borre (Docker o disco persistente de Render).
-- **Validación de identidad** en el relé: el Peer ID tiene que salir de la
-  clave pública del saludo.
-- **Métricas** en `/metrics` (Prometheus) y `/api/status` (JSON).
-- **Más efectos de vídeo**: más de veinte filtros y catorce efectos animados
-  además de fondos, sombreros y caretas.
 
 ## Qué incluye
 
 | Capa | Archivo | Qué hace |
 | --- | --- | --- |
-| Interfaz | `index.html` | PWA de mensajería en tonos morados con pestañas Chats, Novedades, Minería y Ajustes. |
+| Interfaz | `index.html` | PWA estilo WhatsApp en tonos morados con pestañas Chats, Novedades, Minería y Ajustes. |
 | Lógica | `app.js` | Identidad, cifrado, chat, estados y reportes de minería. |
 | Offline | `sw.js` + `manifest.webmanifest` | Instalación en pantalla de inicio y caché de los recursos propios. |
 | Relé | `server.js` | HTTP + WebSocket: presencia, intercambio de claves, reenvío de sobres y verificación de firmas. |
@@ -82,9 +65,6 @@ Todo ocurre en el navegador, con WebCrypto:
 - **Derivación**: HKDF-SHA256 con sal `hash(peerA|peerB)` ordenado.
 - **Mensajes**: AES-256-GCM con IV aleatorio por mensaje.
 - **Reportes de minería**: firma ECDSA P-256 (IEEE P1363) verificada en el relé con Node `crypto`.
-- **Número de seguridad**: SHA-256 de las dos claves ECDH ordenadas, en 60 cifras.
-  Los dos contactos ven el mismo número y pueden compararlo por otro canal. Si la
-  clave pública de un contacto cambia, la app avisa en el chat antes de seguir.
 
 El relé solo transporta `{iv, ct}`. Sin las claves privadas, el contenido es ruido.
 
@@ -99,19 +79,12 @@ El relé solo transporta `{iv, ct}`. Sin las claves privadas, el contenido es ru
 
 El Peer ID y las conversaciones viven en `localStorage` del dispositivo.
 
-## Diagnóstico
-
-En **Ajustes → DIAGNÓSTICO** hay una comprobación rápida de versión, relé,
-WebSocket, avisos, suscripción push, cámara, micrófono, service worker,
-almacenamiento, contactos, mensajes y servidores ICE/TURN. **Copiar informe**
-genera un texto para pedir ayuda; la app no lo envía sola.
-
 ## Desarrollo
 
 ```bash
 npm install
 npm start          # relé en http://localhost:10000
-npm test           # más de 200 pruebas (relé, cifrado, llamadas, efectos, UI)
+npm test           # 7 pruebas del relé (presencia, claves, cifrado, firmas)
 ```
 
 Para probar la app contra un relé local:
@@ -120,10 +93,8 @@ Para probar la app contra un relé local:
 http://localhost:3000/?relay=http://localhost:10000
 ```
 
-El parámetro `relay` permite apuntar a un nodo sin recompilar. En **Ajustes →
-DATOS Y RED** puedes guardar una lista, una dirección por línea, y decidir si el
-relé oficial queda como último respaldo. Sin configuración se usa el relé de
-Render.
+El parámetro `relay` (o `localStorage['whataka.relay']`) permite apuntar a
+cualquier nodo sin recompilar. Sin parámetro se usa el relé de Render.
 
 ## Despliegue
 
@@ -243,7 +214,7 @@ Para que funcione en un móvil de verdad hacen falta tres cosas:
 
 Límites que no se pueden saltar desde la web: en iPhone el aviso es una
 notificación del sistema, no una pantalla de llamada a pantalla completa como
-las apps nativas (eso requiere CallKit y una app nativa). En Android el aviso llega con
+WhatsApp (eso requiere CallKit y una app nativa). En Android el aviso llega con
 vibración y botones, pero tampoco puede ocupar la pantalla. Además, si el
 teléfono tiene la app cerrada y **nunca** la abrió con los avisos concedidos, el
 relé no tiene a dónde mandar el push: esa persona tiene que abrir Whataka una
@@ -257,7 +228,7 @@ el llamante lo despierta al conectar.
 - En las videollamadas hay un lápiz para ponerse fondo, filtro, sombrero y
   careta. El vídeo se redibuja en un lienzo y se envía ese lienzo, así que el
   efecto viaja dentro de la misma llamada cifrada y el otro lado no necesita
-  nada. Hay ocho fondos, veinticuatro filtros, catorce efectos animados, quince sombreros y diecisiete caretas.
+  nada. Hay ocho fondos, ocho filtros, quince sombreros y diecisiete caretas.
   Los fondos recortan a la persona con MediaPipe Selfie Segmentation (Apache
   2.0, servido desde `vendor/mediapipe/`): son unos 6 MB que se descargan la
   primera vez que se elige un fondo y luego quedan en la caché de la app. Los
@@ -272,21 +243,6 @@ el llamante lo despierta al conectar.
 - Las recompensas WTK ya son on-chain: el relé firma un vale y el contrato
   `WhaTakaTTC` paga WTK en Polygon Amoy. El lanzamiento en Polygon real (137)
   está planificado en [`docs/PLAN-LANZAMIENTO.md`](docs/PLAN-LANZAMIENTO.md).
-
-## Autoalojamiento y métricas
-
-El proyecto incluye `Dockerfile`, `docker-compose.yml` y `deploy/Caddyfile`
-para levantar el relé con TLS automático y un volumen persistente. La guía está
-en [`docs/AUTOALOJAR-RELE.md`](docs/AUTOALOJAR-RELE.md).
-
-Endpoints de observación:
-
-- `GET /health` — estado mínimo y si hay archivo de estado.
-- `GET /api/status` — contadores y tamaños del estado en JSON.
-- `GET /metrics` — formato Prometheus; se puede proteger con `METRICS_TOKEN`.
-
-El relé comprueba que el Peer ID salga de `signPub` y que `agreePub` sea una
-clave P-256 válida. `REQUIRE_IDENTITY=0` solo existe para pruebas antiguas.
 
 ## Licencia
 

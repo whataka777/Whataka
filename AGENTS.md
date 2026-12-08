@@ -1,6 +1,6 @@
 # Notas para quien trabaje en este repositorio
 
-PWA de mensajería P2P (estilo chat) con llamadas WebRTC, minería WTK y
+PWA de mensajería P2P (estilo WhatsApp) con llamadas WebRTC, minería WTK y
 avisos push. Se sirve desde un único servicio de Node (`server.js`), que hace de
 relé y de servidor de estáticos. Todo el texto que ve el usuario va **en
 español**; la marca se escribe **Whataka**.
@@ -8,7 +8,7 @@ español**; la marca se escribe **Whataka**.
 ## Comandos
 
 ```bash
-npm test                  # más de 200 pruebas, sin navegador
+npm test                  # 165 pruebas, sin navegador
 node server.js            # PORT=10099 para pruebas locales
 node test/repro-llamada.mjs        # e2e real con Playwright (necesita el relé en 10099)
 node test/repro-efectos.mjs        # e2e de la vista propia y los fondos
@@ -50,11 +50,6 @@ Variables de entorno que importan en Render:
   `/api/push/key` responde `efimeras: false`.
 - `CANONICAL_HOST` — el dominio único (`whataka.vip`); sin él se acaba con dos
   identidades porque `localStorage` es por origen.
-- `DATA_DIR` — carpeta del archivo de estado. En Docker, `/data`; en Render con
-  disco, `/var/data`. Sin ella se usa `./data`.
-- `REQUIRE_IDENTITY` — `1` por defecto: el relé exige que el Peer ID salga de
-  `signPub` y que `agreePub` sea P-256. `0` solo para pruebas antiguas.
-- `METRICS_TOKEN` — si se define, `/metrics` exige `Authorization: Bearer`.
 - `REPORT_SIGNER_KEY` — la clave del firmante de vales de minería. **Falta**, así
   que `/api/mining/config` dice `configured: false` y los vales devuelven 503.
   Tiene que ser la clave privada de `0xa5f1711dc508fe8b256f1a8a834cff2a47f41186`,
@@ -86,7 +81,7 @@ firma; `npm run compile` necesita `solc` (ya está en devDependencies).
 
 ## El manual
 
-`manual.html` es la guía del usuario: diecisiete capítulos y siete ilustraciones
+`manual.html` es la guía del usuario: trece capítulos y siete ilustraciones
 vectoriales en SVG (nada de emojis dentro de las figuras, para que se vean en
 cualquier pantalla y al imprimir). Se abre desde el 📖 al final de la barra
 inferior, después de la tuerca. Cualquier función nueva tiene que aparecer ahí:
@@ -113,29 +108,6 @@ Los datos del relé (`peers`, `ledger`, `wallets`, `mining`, `referrals`) están
 memoria: **cada despliegue o arranque en frío los borra**. Es la razón de fondo
 por la que lo minado no se puede prometer a largo plazo todavía.
 
-## Relés de respaldo
-
-Ajustes → DATOS Y RED acepta varias direcciones, una por línea. La app usa la
-primera y prueba las siguientes si falla; el relé oficial puede quedar como
-último recurso. Cada relé tiene su propio directorio y ledger, así que un
-contacto conocido solo en uno no aparece en el otro. La app guarda la lista en
-`whataka.relays` y la dirección principal en `whataka.relay`.
-
-## Packs de stickers
-
-`lib/stickers.js` acepta packs con formato propio `WHATAKA-STICKERS-1`
-(máximo 20 packs, 40 stickers por pack, 64 KB). Se importan desde el selector
-de stickers, se guardan en `whataka.stickerPacks` y los stickers nuevos viajan
-con emoji, animación y `spark` dentro del mensaje, para que el receptor los vea
-aunque no tenga el pack. Hay un ejemplo en `docs/ejemplo-pack-stickers.json`.
-
-## Identidad y métricas del relé
-
-El `hello` comprueba `peerIdDeSignPub(signPub) === id` y que `agreePub` sea un
-punto P-256 válido; si no, cierra con 1008. `GET /metrics` publica contadores
-Prometheus (mensajes, llamadas, push, identidades rechazadas, minería, memoria)
-y `GET /api/status` resume el estado en JSON. `lib/metricas.js` no persiste.
-
 ## Dominio
 
 DNS en Porkbun: el apex va por ALIAS a `whataka-relay.onrender.com`, y `www`
@@ -157,23 +129,6 @@ sube la versión para que no se quede la vieja en caché. El servicio de Render
 tiene `autoDeploy=yes` sobre `main`: en cuanto el commit llega a GitHub, Render
 despliega solo.
 
-## Seguridad de contacto
-
-`lib/seguridad.js` calcula el número de seguridad de 60 cifras que los dos
-contactos ven igual: ordena las dos claves ECDH y las resume con SHA-256. Se
-muestra al tocar el candado del chat y se puede marcar como verificado.
-`rememberPeer()` compara la clave pública nueva con la anterior y, si cambia,
-guarda `keyCambiada` y enciende el aviso del chat. El aviso no se repite si el
-usuario ya había verificado esa misma clave. El módulo tiene que cargarse antes
-que `app.js`.
-
-## Diagnóstico
-
-Ajustes → DIAGNÓSTICO revisa versión, relé, WebSocket, avisos, suscripción push,
-cámara, micrófono, service worker, almacenamiento, contactos, mensajes y
-servidores ICE/TURN. El botón Copiar informe genera un texto para soporte. No
-envía nada por su cuenta ni necesita herramientas externas.
-
 ## Efectos de vídeo
 
 `lib/efectos.js` dibuja el fotograma en un lienzo (fondo + filtro + sombrero +
@@ -187,86 +142,3 @@ elegir un fondo). Los sombreros y las caretas salen de `lib/disfraces.js`, que
 **tiene que cargarse antes** que `efectos.js`: el catálogo se divide en
 `categoria: 'sombrero'` y `categoria: 'careta'`, y el detector de cara (face-api
 en `vendor/cara/`) solo se descarga la primera vez que se elige uno.
-
-## Repetidor TURN central
-
-Estado actual: configurado con Metered (cuenta gratuita de 20 GB) mediante los
-secretos del repo `TURN_URL`, `TURN_USERNAME` y `TURN_CREDENTIAL`, aplicados por
-`turn-config.yml`. El relé solo entrega el TURN a quien llama con un `peerId`
-válido (`/api/ice?peerId=...`): abrir la dirección a mano devuelve STUN y nada
-más.
-
-Lo normal es configurarlo una vez para todos: `.github/workflows/turn-config.yml`
-escribe `ICE_TURN_URL`, `ICE_TURN_USERNAME` e `ICE_TURN_CREDENTIAL` en el
-servicio de Render usando los secretos del repo `TURN_URL`, `TURN_USERNAME` y
-`TURN_CREDENTIAL`, y pide un despliegue. El relé las publica en `/api/ice` y la
-app las aplica en todos los teléfonos. El campo de Ajustes queda como excepción
-para un teléfono concreto.
-
-Mejor aún: si el proveedor emite credenciales que caducan, basta con los
-secretos `TURN_API_URL` (admite `{key}`) y `TURN_API_KEY`. El relé las pide, las
-cachea `ICE_TURN_API_TTL` segundos (30 minutos por defecto) y sirve credenciales
-de corta vida; la clave larga nunca llega al navegador, así que copiar lo que
-devuelve `/api/ice` no sirve de nada. Si el proveedor falla se sigue usando lo
-último bueno. Cubierto por `test/ice-caducan.test.js`.
-
-## Repique con la app cerrada
-
-El relé guarda en memoria las suscripciones push (`lib/push.js`) y las exporta a
-un archivo (`lib/persistencia.js`). En el plan gratuito de Render ese archivo se
-borra en cada despliegue y el servicio se duerme a los 15 minutos sin tráfico:
-al despertar, la lista de suscripciones está vacía y ningún teléfono puede sonar
-hasta que vuelve a abrir la app. De ahí el aviso al que llama «No puedo despertar
-su teléfono».
-
-Medidas que hay en el repo:
-
-- `.github/workflows/keep-alive.yml` late cada 10 minutos para que el relé no se
-  duerma (se puede borrar si el servicio pasa a un plan de pago).
-- `app.js` vuelve a registrarse en `/api/push/subscribe` al abrir la app, al
-  volver a primer plano y al recuperar conexión.
-- `Ajustes → DIAGNÓSTICO DE REPIQUE` consulta `/api/push/estado` y el botón
-  «Probar aviso» lanza `/api/push/probar`: así se comprueba de verdad que el
-  teléfono está registrado, sin suponerlo por el permiso.
-
-## Llamadas y repetidor TURN
-
-Las llamadas son P2P: el relé solo intercambia señalización. Sin TURN, dos
-teléfonos en redes móviles o detrás de un NAT estricto no encuentran camino y la
-llamada se queda en «Conectando». El relé publica TURN solo si existen
-`ICE_TURN_URL`, `ICE_TURN_USERNAME` e `ICE_TURN_CREDENTIAL` en Render. Como plan
-B, Ajustes → REPETIDOR TURN guarda credenciales en el propio teléfono
-(`whataka.turn` en localStorage, módulo `lib/turn.js`) y las añade a los
-servidores ICE antes de cada llamada. Los repetidores públicos gratuitos
-(Open Relay y similares) ya no entregan candidatos `relay`: no sirven de apaño.
-
-Ajustes → DIAGNÓSTICO incluye «Prueba de llamada», que reúne candidatos ICE
-reales (`host`, `srflx`, `relay`) y los interpreta con `veredictoIce` de
-`lib/llamadas.js`.
-
-## Publicación
-
-El repositorio se despliega en Render desde `main`. La credencial de git que da
-el entorno es de solo lectura (403 al crear ramas y al empujar), así que los
-cambios se entregan como parche con `git format-patch origin/main --stdout`.
-
-## Minería WTK (estado y límites)
-
-El relé mide la actividad (`relay` por sobre reenviado, `uptime` por minuto
-conectado, `call` por llamada). `store` y `reputation` están en el contrato pero
-el relé **no** los paga: valen 0 siempre, así que la app no los muestra como si
-sumaran. El importe lo decide el contrato (`rewardFor`, 0,001 WTK por punto, con
-halving) y el tope por vale son 5 WTK cada 10 minutos.
-
-El vale se firma con `REPORT_SIGNER_KEY`; el firmante tiene que coincidir con
-`reportSigner()` del contrato desplegado (`0x57C9…41Fb` en Amoy). Comprobado con
-`eth_call` a `claimMiningReward`: la firma se acepta y el pago pasaría.
-
-`POST /api/wallets` exige ahora la firma de la clave del nodo (`signPub` +
-`nodeSignature`) y comprueba que el Peer ID salga de esa clave. Sin eso,
-cualquiera podía registrar su cartera para el Peer ID de otro y cobrar sus
-unidades.
-
-Límite conocido: en el plan gratuito de Render el disco se borra en cada
-despliegue, así que las unidades sin cobrar vuelven a cero. Con disco persistente
-(`render.persistente.yaml`) se conservan.

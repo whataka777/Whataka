@@ -136,8 +136,19 @@
   <script src="./vendor/ethers.umd.min.js"></script>
   <script src="./contract-artifact.js"></script>
   <script>
-    const AMOY = 80002;
+    const AMOY = 137;
     const CHAIN_META = {
+      137: {
+        name: 'Polygon Mainnet',
+        rpc: 'https://polygon-bor-rpc.publicnode.com',
+        rpcs: [
+          'https://polygon-bor-rpc.publicnode.com',
+          'https://polygon.drpc.org',
+          'https://polygon-rpc.com',
+        ],
+        symbol: 'POL',
+        explorer: 'https://polygonscan.com',
+      },
       80002: {
         name: 'Polygon Amoy',
         rpc: 'https://polygon-amoy-bor-rpc.publicnode.com',
@@ -272,12 +283,12 @@
         if (chainId !== AMOY) {
           const ok = await ensureAmoy(eth);
           if (!ok) {
-            $('#w-net').textContent = 'red ' + chainId + ' (necesita Amoy)';
-            alert('Cambia tu wallet a la red Polygon Amoy para continuar.');
+            $('#w-net').textContent = 'red ' + chainId + ' (necesita Polygon)';
+            alert('Cambia tu wallet a la red Polygon Mainnet para continuar.');
             return;
           }
         }
-        $('#w-net').textContent = 'Polygon Amoy';
+        $('#w-net').textContent = 'Polygon Mainnet';
         $('#w-acc').textContent = short(account);
 
         const bal = await provider.getBalance(account);
