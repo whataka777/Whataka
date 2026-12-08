@@ -68,6 +68,16 @@ services:
         sync: false
       - key: STATE_KEY
         value: "whataka:relay-state"
+      # Alternativa a Upstash: cualquier almacén compatible con S3. Con R2 basta
+      # el id de cuenta; el bucket y las claves S3 se pegan en el panel.
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false
       # Dominio único de la app: el subdominio de Render redirige aquí para que
       # nadie acabe con dos identidades (localStorage es por origen).
       - key: CANONICAL_HOST

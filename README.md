@@ -56,10 +56,11 @@ presencia de los nodos, pero nunca ve el texto en claro.
 - **Packs de stickers importables** con formato propio `WHATAKA-STICKERS-1`.
   Se guardan en el teléfono y los stickers viajan con su emoji y animación.
 - **Varios relés**: la app prueba el siguiente si el principal no responde.
-- **Persistencia del relé** en Upstash Redis (plan gratuito) cuando están
-  `UPSTASH_REDIS_REST_URL` y `UPSTASH_REDIS_REST_TOKEN`; sin ellas cae a
-  `DATA_DIR/relay-state.json`, que en el plan gratuito de Render se borra en
-  cada despliegue.
+- **Persistencia del relé** fuera del disco: Upstash Redis
+  (`UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`) o un almacén S3
+  (`R2_ACCOUNT_ID`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`);
+  sin ninguno cae a `DATA_DIR/relay-state.json`, que en el plan gratuito de
+  Render se borra en cada despliegue.
 - **Validación de identidad** en el relé: el Peer ID tiene que salir de la
   clave pública del saludo.
 - **Métricas** en `/metrics` (Prometheus) y `/api/status` (JSON).

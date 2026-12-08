@@ -326,13 +326,16 @@ async function cargarEstadoPersistido() {
 
 
 function extraMetricas() {
+  const guardado = persistencia.info();
   return {
     peers: peers.size,
     directorio: directorio.size,
     buzonMensajes: buzon.total(),
     pushSuscripciones: push.total(),
-    persistencia: persistencia.info().existe || persistencia.info().remota,
-    persistenciaRemota: persistencia.info().remota,
+    persistencia: guardado.existe || guardado.remota,
+    persistenciaRemota: guardado.remota,
+    persistenciaTipo: guardado.tipoRemota,
+    persistenciaError: guardado.ultimoErrorRemoto,
   };
 }
 

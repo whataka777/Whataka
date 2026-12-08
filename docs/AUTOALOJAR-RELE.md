@@ -30,9 +30,11 @@ configuración está en `deploy/Caddyfile` y ya soporta WebSocket.
 
 ## Qué se conserva
 
-El relé guarda el estado en Upstash Redis si defines `UPSTASH_REDIS_REST_URL` y
-`UPSTASH_REDIS_REST_TOKEN` (recomendado en Render, donde el disco es efímero), y
-si no en `DATA_DIR/relay-state.json`. En ambos casos se conserva:
+El relé guarda el estado fuera del disco si defines `UPSTASH_REDIS_REST_URL` y
+`UPSTASH_REDIS_REST_TOKEN`, o un almacén compatible con S3 (`R2_ACCOUNT_ID`,
+`S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`). Es lo recomendado en
+Render, donde el disco es efímero. Si no hay ninguno de los dos, cae a
+`DATA_DIR/relay-state.json`. En todos los casos se conserva:
 
 - El directorio de contactos: nombre, clave pública de identidad y clave ECDH.
 - `ledger`: reportes de minería firmados.
@@ -134,6 +136,8 @@ Métricas útiles:
 | `DATA_DIR` | Carpeta del archivo de estado. En Docker, `/data`. |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Estado fuera del disco (plan gratuito de Upstash). Sobrevive a despliegues y reinicios. |
 | `STATE_KEY` | Clave de Redis donde se guarda el estado. `whataka:relay-state` por defecto. |
+| `R2_ACCOUNT_ID`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Alternativa a Upstash: Cloudflare R2 u otro almacén S3. |
+| `S3_ENDPOINT`, `S3_REGION`, `S3_KEY` | Solo si el almacén no es R2: URL, región y ruta del objeto (`whataka/relay-state.json` por defecto). |
 | `STATE_REMOTE_MIN_MS` | Cada cuánto se vuelca al remoto como mucho. 30 s por defecto, para no agotar el plan gratuito. |
 | `CANONICAL_HOST` | Dominio único; el subdominio `.onrender.com` redirige a él. |
 | `CORS_ORIGIN` | Origen permitido; `*` por defecto. |
