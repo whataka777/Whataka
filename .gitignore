@@ -15,3 +15,6 @@ deploy-mainnet.json
 
 # Estado persistido del relé (no se versiona)
 data/
+
+# Registro que dejó una prueba con Firebase
+firebase-debug.log
