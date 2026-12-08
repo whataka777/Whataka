@@ -2,6 +2,7 @@ node_modules/
 npm-debug.log*
 .env
 .env.*
+!.env.example
 .DS_Store
 *.log
 
@@ -11,3 +12,6 @@ npm-debug.log*
 deploy-mainnet.json
 .env.mainnet
 *.key
+
+# Estado persistido del relé (no se versiona)
+data/

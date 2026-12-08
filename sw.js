@@ -1,4 +1,4 @@
-const CACHE = 'whataka-v88';
+const CACHE = 'whataka-v108';
 const ASSETS = [
   './',
   './index.html',
@@ -9,8 +9,11 @@ const ASSETS = [
   './lib/donaciones.js',
   './lib/stickers.js',
   './lib/relay-url.js',
+  './lib/maracucho.js',
+  './lib/turn.js',
   './lib/disfraces.js',
   './lib/efectos.js',
+  './lib/seguridad.js',
   './vendor/ethers.umd.min.js',
   './manifest.webmanifest',
   './icons/mango-portada.png',
@@ -26,6 +29,10 @@ self.addEventListener('install', (event) => {
       .then(() => self.skipWaiting())
       .catch(() => self.skipWaiting()),
   );
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
@@ -65,6 +72,19 @@ self.addEventListener('push', (event) => {
         icon: './icons/icon-192.png',
         badge: './icons/icon-192.png',
         vibrate: [200, 100, 200],
+        data: datos,
+      }),
+    );
+    return;
+  }
+  if (datos.tipo === 'prueba') {
+    event.waitUntil(
+      self.registration.showNotification('Avisos de Whataka: todo listo', {
+        body: 'Si ves esto con la app cerrada, las llamadas te van a sonar.',
+        tag: 'prueba-whataka',
+        icon: './icons/icon-192.png',
+        badge: './icons/icon-192.png',
+        vibrate: [300, 120, 300],
         data: datos,
       }),
     );
