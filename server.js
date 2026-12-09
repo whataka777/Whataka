@@ -34,11 +34,20 @@ const REQUIRE_IDENTITY = process.env.REQUIRE_IDENTITY !== '0';
 const CHAIN_ID = Number(process.env.CHAIN_ID) || 137; // Polygon real por defecto
 const MINING_CONTRACT = (process.env.MINING_CONTRACT || '').trim();
 const REPORT_SIGNER_KEY = (process.env.REPORT_SIGNER_KEY || '').trim();
-const VOUCHER_TTL_SECONDS = Number(process.env.VOUCHER_TTL_SECONDS) || 600;
+// `Number(x) || defecto` convierte un 0 explícito en el valor por defecto, y
+// con estas dos variables el 0 es una elección válida (sin enfriamiento).
+function numeroDeEntorno(nombre, porDefecto) {
+  const bruto = process.env[nombre];
+  if (bruto === undefined || bruto === '') return porDefecto;
+  const valor = Number(bruto);
+  return Number.isFinite(valor) ? valor : porDefecto;
+}
+
+const VOUCHER_TTL_SECONDS = numeroDeEntorno('VOUCHER_TTL_SECONDS', 600);
 // Las unidades las mide el relé, pero aun así se acota cuánto puede pagar un
 // solo vale y cada cuánto se puede pedir otro.
 const MAX_REWARD_PER_CLAIM_WEI = BigInt(process.env.MAX_REWARD_PER_CLAIM_WEI || 5n * 10n ** 18n);
-const CLAIM_COOLDOWN_SECONDS = Number(process.env.CLAIM_COOLDOWN_SECONDS) || 600;
+const CLAIM_COOLDOWN_SECONDS = numeroDeEntorno('CLAIM_COOLDOWN_SECONDS', 600);
 // Mínimo que debe haber pendiente para firmar un vale. Con 1 WTK el cobro
 // paga de sobra su comisión; por debajo, se acumula y no se gasta gas.
 const MIN_CLAIM_WEI = BigInt(process.env.MIN_CLAIM_WEI || 10n ** 18n);
@@ -168,12 +177,18 @@ function claimableUnits(peerId) {
   const entry = mining.get(peerId);
   const total = measuredUnits(peerId);
   if (!entry) return total;
-  const rest = (measured, claimed) => (measured > claimed ? measured - claimed : 0n);
+  // Lo retenido por un vale caducado ya no está gastado: si no se descuenta,
+  // la app dice "nada que reclamar" con unidades que sí están pendientes.
+  const libre = valePendiente.unidadesLiberables(entry, Math.floor(Date.now() / 1000));
+  const rest = (measured, claimed, devolver) => {
+    const gastado = claimed > devolver ? claimed - devolver : 0n;
+    return measured > gastado ? measured - gastado : 0n;
+  };
   return {
-    relay: rest(total.relay, entry.claimed.relay),
+    relay: rest(total.relay, entry.claimed.relay, libre.relay),
     store: 0n,
-    uptime: rest(total.uptime, entry.claimed.uptime),
-    call: rest(total.call, entry.claimed.call),
+    uptime: rest(total.uptime, entry.claimed.uptime, libre.uptime),
+    call: rest(total.call, entry.claimed.call, libre.call),
     reputation: 0n,
   };
 }
