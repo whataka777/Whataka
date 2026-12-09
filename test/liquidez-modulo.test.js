@@ -55,3 +55,14 @@ test('cancelar en la cartera se explica en español, no con el texto de MetaMask
   assert.match(app, /action_rejected/i, 'reconoce la cancelación de MetaMask');
   assert.match(app, /const msg = mensajeDeError\(err\)/, 'el cobro usa el traductor');
 });
+
+test('la página suelta de liquidez se sirve y hace el par por su cuenta', () => {
+  const html = fs.readFileSync('liquidez.html', 'utf8');
+  const server = fs.readFileSync('server.js', 'utf8');
+  assert.match(html, /id="btn-crear"/);
+  assert.match(html, /WhaTakaLiquidez/, 'usa el módulo compartido');
+  assert.match(html, /LIQ\.FACTORY/, 'usa la fábrica de QuickSwap');
+  assert.match(html, /addLiquidityETH/);
+  assert.match(html, /rescueTokens/, 'saca los wtk del fondo');
+  assert.match(server, /'\/liquidez\.html'/, 'el relé sirve la página');
+});
