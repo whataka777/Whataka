@@ -47,3 +47,11 @@ test('el panel solo lo ve el dueño y usa el router de QuickSwap', () => {
   assert.match(app, /router\.addLiquidityETH\(/, 'crea el par con el router');
   assert.strictEqual(L.ROUTER, '0xa5E0829CaCEd8fFDD4De3c43696c57F7D7A678ff');
 });
+
+test('cancelar en la cartera se explica en español, no con el texto de MetaMask', () => {
+  const app = fs.readFileSync('app.js', 'utf8');
+  assert.match(app, /function mensajeDeError\(err\)/, 'hay un traductor de errores');
+  assert.match(app, /Cancelaste la solicitud en la cartera: no se envió nada\./);
+  assert.match(app, /action_rejected/i, 'reconoce la cancelación de MetaMask');
+  assert.match(app, /const msg = mensajeDeError\(err\)/, 'el cobro usa el traductor');
+});

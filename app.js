@@ -5379,7 +5379,7 @@ async function sendMiningReport() {
     renderMining();
   } catch (err) {
     console.warn('Minería on-chain', err);
-    const msg = err.shortMessage || err.reason || err.message || 'error desconocido';
+    const msg = mensajeDeError(err);
     // Sin actividad medida el vale vale cero: es lo normal en una cuenta recién
     // abierta, así que se explica en vez de dejarlo como un fallo raro.
     if (/no hay unidades nuevas/i.test(msg)) {
@@ -5397,6 +5397,11 @@ async function sendMiningReport() {
       toast('Falta POL para la comisión de red', 9000);
       return;
     }
+    if (/cancelaste la solicitud/i.test(msg)) {
+      log.textContent = 'Cancelaste en la cartera. No se envió nada: el vale sigue guardado, vuelve a pulsar Reclamar.';
+      toast('Cobro cancelado, no se envió nada');
+      return;
+    }
     log.textContent = `No se pudo reclamar: ${msg}`;
     toast('No se pudo reclamar la recompensa');
   } finally {
@@ -5410,6 +5415,17 @@ async function sendMiningReport() {
 // El token no está en ninguna lista del exchange, así que su desplegable no lo
 // deja elegir hasta que el par existe. El router crea el par y mete la liquidez
 // en la misma transacción, así que aquí se hace todo sin salir de la app.
+
+// MetaMask responde "user rejected the request" cuando se cancela desde la
+// cartera. En la app eso se lee como un fallo del cobro, así que se traduce.
+function mensajeDeError(err) {
+  const texto = String((err && (err.shortMessage || err.reason || err.message)) || '');
+  const cancelado =
+    (err && err.code === 'ACTION_REJECTED') ||
+    /user rejected|user denied|rejected the request|action_rejected/i.test(texto);
+  if (cancelado) return 'Cancelaste la solicitud en la cartera: no se envió nada.';
+  return texto || 'error desconocido';
+}
 
 // Se puede sustituir en las pruebas para no depender de un RPC público.
 function redDeLectura() {
@@ -5520,7 +5536,8 @@ async function crearLiquidez() {
     toast('Liquidez añadida');
     leerLiquidez();
   } catch (err) {
-    log.textContent = `No se pudo: ${err.shortMessage || err.reason || err.message || 'error desconocido'}`;
+    const aviso = mensajeDeError(err);
+    log.textContent = /^Cancelaste/.test(aviso) ? aviso : `No se pudo: ${aviso}`;
   } finally {
     boton.disabled = false;
   }
@@ -5663,7 +5680,7 @@ async function activarAvisosPush() {
 // Un solo número para todo: el de las URL de index.html, la caché del service
 // worker y esta pantalla. Sirve para saber de un vistazo qué copia se está
 // usando cuando algo no cuadra. Lo comprueba test/version.test.js.
-const WHATAKA_BUILD = '126';
+const WHATAKA_BUILD = '127';
 
 const AVISO_LLAMADAS_CLAVE = 'whataka-aviso-llamadas-oculto';
 const AVISO_LLAMADAS_DIAS = 3;
