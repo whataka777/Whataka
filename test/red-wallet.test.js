@@ -25,3 +25,11 @@ test('al conectar se usa la red del relé y, si falla, se avisa', () => {
   assert.match(app, /const chainId = cfg \? cfg\.chainId : CHAIN_ID_DEFECTO;/);
   assert.match(app, /if \(!cambiada\) \{[\s\S]{0,200}El WTK vive en Polygon/);
 });
+
+test('el cobro se re-vincula si el relé tiene otra cartera para el nodo', () => {
+  assert.match(
+    app,
+    /if \(voucherRes\.status === 409 \|\| voucherRes\.status === 403\) \{/,
+    'un 403 por cartera cambiada no debe dejar el cobro muerto',
+  );
+});

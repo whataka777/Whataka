@@ -5250,8 +5250,10 @@ async function sendMiningReport() {
       body: JSON.stringify({ user: state.wallet, peerId: state.identity.peerId }),
     });
     let voucherRes = await pedirVale();
-    if (voucherRes.status === 409) {
-      // El relé todavía no tiene esta cartera asociada al nodo: la firmamos.
+    if (voucherRes.status === 409 || voucherRes.status === 403) {
+      // 409: el relé no conoce ninguna cartera para este nodo.
+      // 403: conoce otra distinta, porque MetaMask entregó otra cuenta al
+      // conectar. En ambos casos se firma la que el usuario tiene ahora.
       log.textContent = 'Firmando la cartera para este nodo…';
       const vinculo = await registrarCartera(state.wallet);
       if (!vinculo.ok) {
@@ -5473,7 +5475,7 @@ async function activarAvisosPush() {
 // Un solo número para todo: el de las URL de index.html, la caché del service
 // worker y esta pantalla. Sirve para saber de un vistazo qué copia se está
 // usando cuando algo no cuadra. Lo comprueba test/version.test.js.
-const WHATAKA_BUILD = '122';
+const WHATAKA_BUILD = '123';
 
 const AVISO_LLAMADAS_CLAVE = 'whataka-aviso-llamadas-oculto';
 const AVISO_LLAMADAS_DIAS = 3;
