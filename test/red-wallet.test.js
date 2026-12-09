@@ -33,3 +33,16 @@ test('el cobro se re-vincula si el relé tiene otra cartera para el nodo', () =>
     'un 403 por cartera cambiada no debe dejar el cobro muerto',
   );
 });
+
+test('el cobro comprueba la cuenta, simula antes y manda gas fijo', () => {
+  assert.match(app, /const cuentaFirma = await signer\.getAddress\(\);/, 'lee la cuenta que firma');
+  assert.match(app, /MetaMask está firmando con/, 'avisa si no es la del vale');
+  assert.match(app, /await provider\.call\(\{/, 'simula el cobro antes de abrir MetaMask');
+  assert.match(app, /el vale caducó mientras confirmabas/, 'detecta el vale caducado');
+  assert.match(app, /\{ gasLimit: 300000 \}/, 'manda gas fijo para que la wallet no se niegue');
+});
+
+test('el relé da 30 minutos de margen para confirmar el vale', () => {
+  const servidor = require('node:fs').readFileSync('server.js', 'utf8');
+  assert.match(servidor, /VOUCHER_TTL_SECONDS = numeroDeEntorno\('VOUCHER_TTL_SECONDS', 1800\)/);
+});

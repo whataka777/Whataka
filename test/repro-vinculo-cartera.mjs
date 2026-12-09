@@ -164,6 +164,24 @@ try {
     'con POL, la tarjeta vuelve a verde',
   );
 
+  // 3c. Si MetaMask entrega otra cuenta, la tarjeta lo dice en vez de callarse.
+  await page.evaluate(() => {
+    state.cuentaActiva = '0x1111111111111111111111111111111111111111';
+    updateWalletUI();
+  });
+  comprueba(
+    (await page.textContent('#wallet-status-text')).includes('Otra cuenta en MetaMask'),
+    'con otra cuenta activa, la tarjeta avisa',
+  );
+  await page.evaluate(() => {
+    state.cuentaActiva = state.wallet;
+    updateWalletUI();
+  });
+  comprueba(
+    (await page.textContent('#wallet-status-text')).includes('Cartera vinculada ✅'),
+    'con la cuenta correcta, la tarjeta vuelve a verde',
+  );
+
   // 4. Tocar de nuevo, ya vinculada, no vuelve a pedir firma ni rompe nada.
   // La tarjeta vive en la pantalla de minería, que puede estar oculta: se
   // pulsa por código para no depender de la navegación.

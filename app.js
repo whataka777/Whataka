@@ -523,12 +523,24 @@ async function revisarGasCartera() {
   try {
     const proveedor = getWalletProvider();
     if (!proveedor) return;
+    const cuentas = await proveedor.request({ method: 'eth_accounts' }).catch(() => []);
+    state.cuentaActiva = Array.isArray(cuentas) && cuentas[0] ? String(cuentas[0]) : null;
     const red = new ethers.BrowserProvider(proveedor);
     state.polCartera = Number(ethers.formatEther(await red.getBalance(state.wallet)));
   } catch {
     state.polCartera = null;
   }
   updateWalletUI();
+}
+
+// MetaMask entrega la cuenta que tenga seleccionada. Si no es la vinculada, el
+// cobro iría a otra cartera y el usuario no entendería por qué no le llega.
+function cuentaCambiada() {
+  return Boolean(
+    state.cuentaActiva &&
+      state.wallet &&
+      state.cuentaActiva.toLowerCase() !== state.wallet.toLowerCase(),
+  );
 }
 
 function carteraSinGas() {
@@ -546,10 +558,13 @@ function pintarBotonCartera() {
   let titulo = 'Conectar cartera';
   if (state.wallet) {
     if (state.walletVinculada === true) {
-      punto.classList.add(carteraSinGas() ? 'aviso' : 'ok');
-      titulo = carteraSinGas()
-        ? 'Cartera vinculada sin POL para la comisión · toca para verla'
-        : 'Cartera vinculada · toca para verla';
+      const aviso = carteraSinGas() || cuentaCambiada();
+      punto.classList.add(aviso ? 'aviso' : 'ok');
+      titulo = cuentaCambiada()
+        ? 'MetaMask está en otra cuenta · toca para verla'
+        : carteraSinGas()
+          ? 'Cartera vinculada sin POL para la comisión · toca para verla'
+          : 'Cartera vinculada · toca para verla';
     } else if (state.walletVinculada === false) {
       punto.classList.add('aviso');
       titulo = 'Cartera conectada sin vincular · toca para firmar';
@@ -569,7 +584,10 @@ function updateWalletUI() {
   if (!status || !sub) return;
   if (state.wallet) {
     if (state.walletVinculada === true) {
-      if (carteraSinGas()) {
+      if (cuentaCambiada()) {
+        status.textContent = 'Otra cuenta en MetaMask ⚠️';
+        sub.textContent = `MetaMask entrega ${shortPeer(state.cuentaActiva, 6, 4)} · la vinculada es ${shortPeer(state.wallet, 6, 4)}`;
+      } else if (carteraSinGas()) {
         status.textContent = 'Cartera vinculada · sin POL ⚠️';
         sub.textContent = `${shortPeer(state.wallet, 8, 4)} · no puede pagar la comisión, envíale POL`;
       } else {
@@ -5277,6 +5295,12 @@ async function sendMiningReport() {
     }
 
     const signer = await provider.getSigner();
+    const cuentaFirma = await signer.getAddress();
+    if (cuentaFirma.toLowerCase() !== String(voucherData.user).toLowerCase()) {
+      throw new Error(
+        `MetaMask está firmando con ${shortPeer(cuentaFirma, 6, 4)} y el vale es para ${shortPeer(voucherData.user, 6, 4)}. Cambia a esa cuenta en MetaMask y vuelve a pulsar Reclamar.`,
+      );
+    }
     const contract = new ethers.Contract(voucherData.contract, MINING_ABI, signer);
 
     const u = voucherData.units;
@@ -5292,8 +5316,7 @@ async function sendMiningReport() {
       /* el contrato podría no exponer rewardFor; usamos el del backend */
     }
 
-    log.textContent = `Reclamando ${rewardLabel} WTK… confirma en tu wallet`;
-    const tx = await contract.claimMiningReward(
+    const args = [
       voucherData.reportHash,
       u.relay,
       u.store,
@@ -5302,7 +5325,25 @@ async function sendMiningReport() {
       u.reputation,
       voucherData.deadline,
       voucherData.signature,
-    );
+    ];
+
+    // Si el vale caducó o el contrato lo rechaza, MetaMask se queda en «revisa
+    // los detalles» sin dejar confirmar. Se prueba aquí y se dice qué pasa.
+    if (Number(voucherData.deadline) - Math.floor(Date.now() / 1000) < 30) {
+      throw new Error('el vale caducó mientras confirmabas. Vuelve a pulsar Reclamar: se pide uno nuevo sin perder lo medido.');
+    }
+    try {
+      await provider.call({
+        from: cuentaFirma,
+        to: voucherData.contract,
+        data: contract.interface.encodeFunctionData('claimMiningReward', args),
+      });
+    } catch (err) {
+      throw new Error(`el contrato rechaza este cobro (${err.shortMessage || err.reason || 'sin detalle'}). Vuelve a pulsar Reclamar para pedir un vale nuevo.`);
+    }
+
+    log.textContent = `Reclamando ${rewardLabel} WTK… confirma en tu wallet`;
+    const tx = await contract.claimMiningReward(...args, { gasLimit: 300000 });
     log.textContent = `Tx enviada ${tx.hash.slice(0, 12)}… esperando confirmación`;
     await tx.wait();
 
@@ -5477,7 +5518,7 @@ async function activarAvisosPush() {
 // Un solo número para todo: el de las URL de index.html, la caché del service
 // worker y esta pantalla. Sirve para saber de un vistazo qué copia se está
 // usando cuando algo no cuadra. Lo comprueba test/version.test.js.
-const WHATAKA_BUILD = '124';
+const WHATAKA_BUILD = '125';
 
 const AVISO_LLAMADAS_CLAVE = 'whataka-aviso-llamadas-oculto';
 const AVISO_LLAMADAS_DIAS = 3;

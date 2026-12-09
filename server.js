@@ -43,7 +43,7 @@ function numeroDeEntorno(nombre, porDefecto) {
   return Number.isFinite(valor) ? valor : porDefecto;
 }
 
-const VOUCHER_TTL_SECONDS = numeroDeEntorno('VOUCHER_TTL_SECONDS', 600);
+const VOUCHER_TTL_SECONDS = numeroDeEntorno('VOUCHER_TTL_SECONDS', 1800);
 // Las unidades las mide el relé, pero aun así se acota cuánto puede pagar un
 // solo vale y cada cuánto se puede pedir otro.
 const MAX_REWARD_PER_CLAIM_WEI = BigInt(process.env.MAX_REWARD_PER_CLAIM_WEI || 5n * 10n ** 18n);

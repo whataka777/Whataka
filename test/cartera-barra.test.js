@@ -29,7 +29,7 @@ test('la barra y la tarjeta comparten la misma acción de cartera', () => {
 
 test('el punto de estado se pinta según el vínculo', () => {
   assert.match(app, /function pintarBotonCartera\(\)/);
-  assert.match(app, /punto\.classList\.add\(carteraSinGas\(\) \? 'aviso' : 'ok'\)/, 'verde, o en aviso si falta POL');
+  assert.match(app, /punto\.classList\.add\(aviso \? 'aviso' : 'ok'\)/, 'verde, o en aviso si falta POL o la cuenta cambió');
   assert.match(app, /punto\.classList\.add\('aviso'\)/, 'sin vincular en dorado');
   assert.match(app, /function updateWalletUI\(\) \{\s*\n\s*pintarBotonCartera\(\);/);
 });
