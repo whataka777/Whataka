@@ -47,3 +47,20 @@ test('la tarjeta avisa cuando la cartera vinculada no tiene POL', () => {
   assert.match(app, /'Cartera vinculada · sin POL ⚠️'/);
   assert.match(app, /no puede pagar la comisión, envíale POL/);
 });
+
+test('el cobro está a la vista, en dos cuadritos bajo el aviso del teléfono', () => {
+  const aviso = html.indexOf('id="aviso-llamadas"');
+  const cuadros = html.indexOf('class="fila-cobro"');
+  const numero = html.indexOf('id="cobro-arriba-wtk"');
+  const boton = html.indexOf('id="btn-reclamar-arriba"');
+  assert.ok(cuadros > aviso && numero > cuadros && boton > numero, 'van debajo del aviso, en ese orden');
+  assert.match(app, /\$\('#btn-reclamar-arriba'\)\.addEventListener\('click', sendMiningReport\)/);
+  assert.match(app, /const arriba = \$\('#cobro-arriba-wtk'\);/);
+});
+
+test('los cuadritos tienen estilos que el navegador aplica', () => {
+  const fin = html.lastIndexOf('</style>');
+  const vivo = html.slice(html.lastIndexOf('MODO ZULIA DORADO', fin), fin);
+  assert.match(vivo, /\.cuadro-cobro\s*\{/);
+  assert.match(vivo, /\.fila-cobro\s*\{/);
+});

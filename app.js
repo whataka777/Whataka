@@ -2074,6 +2074,8 @@ async function refreshMiningStatus() {
     $('#m-uptime').textContent = data.units.uptime;
     $('#m-call').textContent = data.units.call;
     $('#m-premio').textContent = data.rewardFormatted;
+    const arriba = $('#cobro-arriba-wtk');
+    if (arriba) arriba.textContent = data.rewardFormatted;
     // Cobrar gasta gas: avisamos cuánto falta para el mínimo en vez de dejar
     // que el usuario pulse y reciba un error seco.
     const cfgMin = await loadMiningConfig();
@@ -5475,7 +5477,7 @@ async function activarAvisosPush() {
 // Un solo número para todo: el de las URL de index.html, la caché del service
 // worker y esta pantalla. Sirve para saber de un vistazo qué copia se está
 // usando cuando algo no cuadra. Lo comprueba test/version.test.js.
-const WHATAKA_BUILD = '123';
+const WHATAKA_BUILD = '124';
 
 const AVISO_LLAMADAS_CLAVE = 'whataka-aviso-llamadas-oculto';
 const AVISO_LLAMADAS_DIAS = 3;
@@ -5925,6 +5927,7 @@ function bindEvents() {
     }
   });
   $('#btn-send-report').addEventListener('click', sendMiningReport);
+  $('#btn-reclamar-arriba').addEventListener('click', sendMiningReport);
   $('#btn-practicar').addEventListener('click', () => {
     window.open(new URL('manual.html#practicar', location.href).href, '_blank', 'noopener');
   });

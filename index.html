@@ -2858,6 +2858,55 @@
     }
     .punto-cartera.aviso { background: var(--accent-gold); }
     .punto-cartera.ok { background: #3ddc84; }
+
+    /* La app se ajusta al alto real del teléfono. Con 884px fijos y el desborde
+       oculto, en el navegador de MetaMask (o en cualquier pantalla baja) el
+       final de cada pestaña quedaba cortado y el botón de cobrar no se podía
+       ni tocar. */
+    html { height: 100%; }
+    body {
+      height: 100vh;
+      height: 100dvh;
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+    }
+    .mobile-app {
+      height: 100vh;
+      height: 100dvh;
+      max-height: 100dvh;
+    }
+    /* En pantallas bajas se aprieta un poco para que todo quepa sin perderse. */
+    @media (max-height: 720px) {
+      .app-bar { min-height: 46px; }
+      .section-padding { padding: 8px 12px; }
+      .stat-box { padding: 8px 10px; }
+      .primary-btn { padding: 10px 12px; }
+    }
+
+    /* Cobro a la vista: dos cuadritos pequeños, uno dice cuánto hay pendiente y
+       el otro reclama, sin bajar a la pestaña de minería. */
+    .fila-cobro { display: flex; gap: 8px; margin: 2px 0 10px; }
+    .cuadro-cobro {
+      flex: 1; min-width: 0; min-height: 62px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 3px; padding: 8px 6px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,.10);
+      background: var(--bg-panel);
+      color: var(--text-main);
+      font-family: inherit;
+      cursor: pointer;
+    }
+    .cuadro-cobro .cuadro-num { font-size: 17px; font-weight: 700; line-height: 1.1; color: var(--accent-gold); }
+    .cuadro-cobro .cuadro-txt { font-size: 10.5px; line-height: 1.2; text-align: center; color: var(--text-dim); }
+    .cuadro-cobro.accion {
+      background: linear-gradient(160deg, var(--purple-primary), var(--purple-glow));
+      border-color: transparent;
+      gap: 4px;
+    }
+    .cuadro-cobro.accion i { font-size: 16px; }
+    .cuadro-cobro.accion span { font-size: 11.5px; font-weight: 600; }
+    .cuadro-cobro:active { transform: scale(.98); }
   </style>
 </head>
 <body>
@@ -2958,6 +3007,16 @@
       <!-- PESTAÑA: DASHBOARD (ESTILO QUANTUMCALL / WHATAKA) -->
       <div id="tab-dashboard" class="tab-content active">
         <div class="dashboard-container">
+          <div class="fila-cobro">
+            <div class="cuadro-cobro">
+              <span class="cuadro-num" id="cobro-arriba-wtk">0</span>
+              <span class="cuadro-txt">WTK por cobrar</span>
+            </div>
+            <button type="button" class="cuadro-cobro accion" id="btn-reclamar-arriba">
+              <i class="fa-solid fa-coins" aria-hidden="true"></i>
+              <span>Reclamar</span>
+            </button>
+          </div>
           <!-- TOP 2 BIG CARDS -->
           <div class="dash-top-grid">
             <div class="dash-tile" id="dash-tile-video">
@@ -3544,17 +3603,17 @@
   </div>
 
   <script src="./vendor/ethers.umd.min.js"></script>
-  <script src="./lib/niveles.js?v=123"></script>
-  <script src="./lib/referidos.js?v=123"></script>
-  <script src="./lib/donaciones.js?v=123"></script>
-  <script src="./lib/stickers.js?v=123"></script>
-  <script src="./lib/llamadas.js?v=123"></script>
-  <script src="./lib/maracucho.js?v=123"></script>
-  <script src="./lib/turn.js?v=123"></script>
-  <script src="./lib/disfraces.js?v=123"></script>
-  <script src="./lib/efectos.js?v=123"></script>
-  <script src="./lib/relay-url.js?v=123"></script>
-  <script src="./lib/seguridad.js?v=123"></script>
-  <script src="./app.js?v=123"></script>
+  <script src="./lib/niveles.js?v=124"></script>
+  <script src="./lib/referidos.js?v=124"></script>
+  <script src="./lib/donaciones.js?v=124"></script>
+  <script src="./lib/stickers.js?v=124"></script>
+  <script src="./lib/llamadas.js?v=124"></script>
+  <script src="./lib/maracucho.js?v=124"></script>
+  <script src="./lib/turn.js?v=124"></script>
+  <script src="./lib/disfraces.js?v=124"></script>
+  <script src="./lib/efectos.js?v=124"></script>
+  <script src="./lib/relay-url.js?v=124"></script>
+  <script src="./lib/seguridad.js?v=124"></script>
+  <script src="./app.js?v=124"></script>
 </body>
 </html>
