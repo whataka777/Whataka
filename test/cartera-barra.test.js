@@ -29,7 +29,7 @@ test('la barra y la tarjeta comparten la misma acción de cartera', () => {
 
 test('el punto de estado se pinta según el vínculo', () => {
   assert.match(app, /function pintarBotonCartera\(\)/);
-  assert.match(app, /punto\.classList\.add\('ok'\)/, 'vinculada en verde');
+  assert.match(app, /punto\.classList\.add\(carteraSinGas\(\) \? 'aviso' : 'ok'\)/, 'verde, o en aviso si falta POL');
   assert.match(app, /punto\.classList\.add\('aviso'\)/, 'sin vincular en dorado');
   assert.match(app, /function updateWalletUI\(\) \{\s*\n\s*pintarBotonCartera\(\);/);
 });
@@ -39,4 +39,11 @@ test('los estilos del punto están donde el navegador los lee', () => {
   const vivo = html.slice(html.lastIndexOf('MODO ZULIA DORADO', fin), fin);
   assert.match(vivo, /\.punto-cartera\s*\{/, 'las reglas van tras la parte escapada de la hoja');
   assert.match(vivo, /\.punto-cartera\.ok\s*\{\s*background:/);
+});
+
+test('la tarjeta avisa cuando la cartera vinculada no tiene POL', () => {
+  assert.match(app, /function revisarGasCartera\(\)/);
+  assert.match(app, /function carteraSinGas\(\)/);
+  assert.match(app, /'Cartera vinculada · sin POL ⚠️'/);
+  assert.match(app, /no puede pagar la comisión, envíale POL/);
 });

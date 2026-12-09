@@ -513,6 +513,28 @@ async function loadMiningConfig() {
   return state.miningConfig;
 }
 
+// Sin POL la transacción no sale, y el usuario solo se enteraba al pulsar
+// cobrar. Se mira el saldo al vincular y se avisa en la propia tarjeta.
+async function revisarGasCartera() {
+  if (!state.wallet) {
+    state.polCartera = null;
+    return;
+  }
+  try {
+    const proveedor = getWalletProvider();
+    if (!proveedor) return;
+    const red = new ethers.BrowserProvider(proveedor);
+    state.polCartera = Number(ethers.formatEther(await red.getBalance(state.wallet)));
+  } catch {
+    state.polCartera = null;
+  }
+  updateWalletUI();
+}
+
+function carteraSinGas() {
+  return state.polCartera !== null && state.polCartera !== undefined && state.polCartera < 0.01;
+}
+
 // El botón de la barra repite el estado de la tarjeta con un punto de color,
 // para que se vea desde cualquier pantalla sin bajar hasta la tarjeta.
 function pintarBotonCartera() {
@@ -524,8 +546,10 @@ function pintarBotonCartera() {
   let titulo = 'Conectar cartera';
   if (state.wallet) {
     if (state.walletVinculada === true) {
-      punto.classList.add('ok');
-      titulo = 'Cartera vinculada · toca para verla';
+      punto.classList.add(carteraSinGas() ? 'aviso' : 'ok');
+      titulo = carteraSinGas()
+        ? 'Cartera vinculada sin POL para la comisión · toca para verla'
+        : 'Cartera vinculada · toca para verla';
     } else if (state.walletVinculada === false) {
       punto.classList.add('aviso');
       titulo = 'Cartera conectada sin vincular · toca para firmar';
@@ -545,8 +569,13 @@ function updateWalletUI() {
   if (!status || !sub) return;
   if (state.wallet) {
     if (state.walletVinculada === true) {
-      status.textContent = 'Cartera vinculada ✅';
-      sub.textContent = `${shortPeer(state.wallet, 8, 4)} · este nodo ya cobra aquí`;
+      if (carteraSinGas()) {
+        status.textContent = 'Cartera vinculada · sin POL ⚠️';
+        sub.textContent = `${shortPeer(state.wallet, 8, 4)} · no puede pagar la comisión, envíale POL`;
+      } else {
+        status.textContent = 'Cartera vinculada ✅';
+        sub.textContent = `${shortPeer(state.wallet, 8, 4)} · este nodo ya cobra aquí`;
+      }
     } else if (state.walletVinculada === false) {
       status.textContent = 'Conectada, sin vincular ⚠️';
       sub.textContent = `${shortPeer(state.wallet, 8, 4)} · toca para firmar y vincular`;
@@ -986,6 +1015,7 @@ async function connectInjectedWallet(wallet) {
       avisarVinculo(r);
     }
     await verificarVinculo();
+    await revisarGasCartera();
     return address;
   } catch (err) {
     console.warn('Wallet', err);
@@ -2521,6 +2551,7 @@ async function verificarVinculo() {
     const enRelay = data && data.wallet ? data.wallet.address : null;
     state.walletVinculada = Boolean(enRelay) && enRelay.toLowerCase() === state.wallet.toLowerCase();
     updateWalletUI();
+    if (state.walletVinculada) revisarGasCartera();
     return { enRelay, coincide: state.walletVinculada };
   } catch (err) {
     console.warn('Verificar vínculo', err);
@@ -5442,7 +5473,7 @@ async function activarAvisosPush() {
 // Un solo número para todo: el de las URL de index.html, la caché del service
 // worker y esta pantalla. Sirve para saber de un vistazo qué copia se está
 // usando cuando algo no cuadra. Lo comprueba test/version.test.js.
-const WHATAKA_BUILD = '121';
+const WHATAKA_BUILD = '122';
 
 const AVISO_LLAMADAS_CLAVE = 'whataka-aviso-llamadas-oculto';
 const AVISO_LLAMADAS_DIAS = 3;

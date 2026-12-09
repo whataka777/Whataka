@@ -59,6 +59,7 @@ try {
         async request({ method, params }) {
           if (method === 'eth_requestAccounts' || method === 'eth_accounts') return this._accounts;
           if (method === 'eth_chainId') return '0x89';
+          if (method === 'eth_getBalance') return '0xde0b6b3a7640000'; // 1 POL
           if (method === 'wallet_switchEthereumChain' || method === 'wallet_addEthereumChain') return null;
           if (method === 'personal_sign') {
             const w = new window.ethers.Wallet(pk);
@@ -139,6 +140,28 @@ try {
   comprueba(
     enRelay.wallet && enRelay.wallet.address.toLowerCase() === cartera.address.toLowerCase(),
     'el relé tiene la cartera firmada por el nodo',
+  );
+
+  // 3b. Una cartera vinculada pero sin POL se avisa antes de intentar cobrar.
+  await page.evaluate(() => {
+    state.polCartera = 0;
+    updateWalletUI();
+  });
+  comprueba(
+    (await page.textContent('#wallet-status-text')).includes('sin POL'),
+    'sin POL, la tarjeta avisa antes de cobrar',
+  );
+  comprueba(
+    (await page.evaluate(() => document.querySelector('#dash-cartera-punto').className)).includes('aviso'),
+    'sin POL, el punto de la barra queda en aviso',
+  );
+  await page.evaluate(() => {
+    state.polCartera = 1;
+    updateWalletUI();
+  });
+  comprueba(
+    (await page.textContent('#wallet-status-text')).includes('Cartera vinculada ✅'),
+    'con POL, la tarjeta vuelve a verde',
   );
 
   // 4. Tocar de nuevo, ya vinculada, no vuelve a pedir firma ni rompe nada.
