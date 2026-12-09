@@ -273,6 +273,13 @@ El vale se firma con `REPORT_SIGNER_KEY`; el firmante tiene que coincidir con
 cualquiera podía registrar su cartera para el Peer ID de otro y cobrar sus
 unidades.
 
+La app traía `80002` (Amoy) como red de respaldo en seis sitios: si el relé no
+contestaba a `/api/mining/config` (arranque en frío del plan gratuito), pedía a
+MetaMask cambiarse a la testnet y el usuario acababa en una red sin POL ni
+contrato. Ahora el respaldo es `CHAIN_ID_DEFECTO = 137` y, si el cambio de red
+falla, la app lo dice en vez de seguir a ciegas. Prueba real:
+`node test/repro-red-wallet.mjs`.
+
 Cobrar es una transacción en Polygon, así que la cartera necesita **POL** para
 el gas: sin saldo la transacción no llega a salir y el error de la wallet es
 "insufficient funds". La app mira el saldo antes de pedir el vale y lo explica.

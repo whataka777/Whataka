@@ -581,7 +581,7 @@ function getWalletProvider() {
 
 // Crea un proveedor EIP-1193 completo para la cartera directa integrada,
 // permitiendo firmar mensajes y transacciones de minería/donaciones sin apps externas.
-function createDirectWalletProvider(walletInstance, rpcUrl, chainId = 80002) {
+function createDirectWalletProvider(walletInstance, rpcUrl, chainId = CHAIN_ID_DEFECTO) {
   const jsonRpc = new ethers.JsonRpcProvider(rpcUrl);
   const connectedSigner = walletInstance.connect(jsonRpc);
 
@@ -616,10 +616,10 @@ function createDirectWalletProvider(walletInstance, rpcUrl, chainId = 80002) {
   };
 }
 
-function initDirectWalletFromKey(privateKey, chainId = 80002) {
+function initDirectWalletFromKey(privateKey, chainId = CHAIN_ID_DEFECTO) {
   try {
     const w = new ethers.Wallet(privateKey);
-    const meta = KNOWN_CHAINS[chainId] || KNOWN_CHAINS[80002];
+    const meta = KNOWN_CHAINS[chainId] || KNOWN_CHAINS[CHAIN_ID_DEFECTO];
     const rpc = meta.rpcs ? meta.rpcs[0] : meta.rpc;
     state.directWallet = w;
     state.directWalletProvider = createDirectWalletProvider(w, rpc, chainId);
@@ -745,8 +745,8 @@ async function openWcSession(chainId) {
   const mod = window['@walletconnect/ethereum-provider'];
   if (!mod || !mod.EthereumProvider) throw new Error('WalletConnect no cargó');
 
-  const id = Number(chainId) || 80002;
-  const meta = KNOWN_CHAINS[id] || KNOWN_CHAINS[80002];
+  const id = Number(chainId) || CHAIN_ID_DEFECTO;
+  const meta = KNOWN_CHAINS[id] || KNOWN_CHAINS[CHAIN_ID_DEFECTO];
   const provider = await mod.EthereumProvider.init({
     projectId,
     chains: [id],
@@ -940,7 +940,7 @@ async function connectWallet() {
     $('#btn-wallet-wc-qr').addEventListener('click', async () => {
       closeModal();
       const cfg = await loadMiningConfig();
-      const wc = await openWcSession(cfg ? cfg.chainId : 80002);
+      const wc = await openWcSession(cfg ? cfg.chainId : CHAIN_ID_DEFECTO);
       if (wc) await connectInjectedWallet(wc);
     });
   }
@@ -961,7 +961,7 @@ async function connectWallet() {
 async function connectInjectedWallet(wallet) {
   try {
     const cfg = await loadMiningConfig();
-    const chainId = cfg ? cfg.chainId : 80002;
+    const chainId = cfg ? cfg.chainId : CHAIN_ID_DEFECTO;
     const provider = new ethers.BrowserProvider(wallet);
     const accounts = await provider.send('eth_requestAccounts', []);
     const address = accounts && accounts[0];
@@ -969,7 +969,10 @@ async function connectInjectedWallet(wallet) {
 
     const current = Number(await provider.send('eth_chainId', []));
     if (current !== Number(chainId)) {
-      await ensureChain(wallet, chainId);
+      const cambiada = await ensureChain(wallet, chainId);
+      if (!cambiada) {
+        toast(`Tu wallet está en la red ${current}. El WTK vive en Polygon (${chainId}).`, 9000);
+      }
     }
 
     state.wallet = address;
@@ -1010,6 +1013,11 @@ function walletName(provider) {
 // Metadatos de las redes conocidas, para poder AÑADIRLAS a MetaMask si el
 // usuario no las tiene. `wallet_switchEthereumChain` solo funciona si la red
 // ya existe en la wallet; si no, hay que llamar antes a wallet_addEthereumChain.
+// Red de producción. Si el relé aún no ha dicho en qué red está el contrato,
+// se asume Polygon real: antes se asumía Amoy y la app pedía a la wallet
+// cambiarse a la testnet, donde no hay POL ni contrato.
+const CHAIN_ID_DEFECTO = 137;
+
 const KNOWN_CHAINS = {
   56: {
     name: 'BNB Smart Chain',
@@ -2543,7 +2551,7 @@ async function donarEnWtk(wtk) {
   }
   try {
     const cfg = await loadMiningConfig();
-    const chainId = cfg ? cfg.chainId : 80002;
+    const chainId = cfg ? cfg.chainId : CHAIN_ID_DEFECTO;
     const provider = new ethers.BrowserProvider(wallet);
     const onChain = Number(await provider.send('eth_chainId', []));
     if (onChain !== Number(chainId)) {
@@ -5434,7 +5442,7 @@ async function activarAvisosPush() {
 // Un solo número para todo: el de las URL de index.html, la caché del service
 // worker y esta pantalla. Sirve para saber de un vistazo qué copia se está
 // usando cuando algo no cuadra. Lo comprueba test/version.test.js.
-const WHATAKA_BUILD = '120';
+const WHATAKA_BUILD = '121';
 
 const AVISO_LLAMADAS_CLAVE = 'whataka-aviso-llamadas-oculto';
 const AVISO_LLAMADAS_DIAS = 3;
