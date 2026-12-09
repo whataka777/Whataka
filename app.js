@@ -52,6 +52,26 @@ const MINING_ABI = [
   'function rewardPool() view returns (uint256)',
 ];
 
+// Dirección del token wtk en Polygon: la misma que valida el relé al firmar.
+const CONTRATO_WTK = '0xE3664CE4A9e2919c830E626C4D090cb6EF4AB130';
+
+const ABI_LIQUIDEZ_TOKEN = [
+  'function owner() view returns (address)',
+  'function token0() view returns (address)',
+  'function balanceOf(address) view returns (uint256)',
+  'function allowance(address,address) view returns (uint256)',
+  'function approve(address,uint256) returns (bool)',
+  'function rescueTokens(address,uint256)',
+];
+const ABI_LIQUIDEZ_ROUTER = [
+  'function addLiquidityETH(address token, uint256 amountTokenDesired, uint256 amountTokenMin, uint256 amountETHMin, address to, uint256 deadline) payable returns (uint256 amountToken, uint256 amountETH, uint256 liquidity)',
+];
+const ABI_LIQUIDEZ_FABRICA = ['function getPair(address,address) view returns (address)'];
+const ABI_LIQUIDEZ_PAR = [
+  'function token0() view returns (address)',
+  'function getReserves() view returns (uint112, uint112, uint32)',
+];
+
 const params = new URLSearchParams(location.search);
 
 // Un enlace de invitación (?ref=<Peer ID>) se guarda para registrarlo cuando
@@ -1610,6 +1630,9 @@ function switchTab(target) {
   document.querySelectorAll('.tab-content').forEach((t) => {
     t.classList.toggle('active', t.id === target);
   });
+  // El panel de liquidez solo tiene sentido para el dueño del contrato, así que
+  // se comprueba al abrir la pestaña y no en cada pintado de la cartera.
+  if (target === 'tab-dashboard') leerLiquidez();
   document.querySelectorAll('.nav-item').forEach((b) => {
     b.classList.toggle('active', b.dataset.target === target);
   });
@@ -5382,6 +5405,128 @@ async function sendMiningReport() {
 }
 
 // ─────────────────────────────────────────────────────────────
+// Liquidez wtk/POL (solo el dueño del contrato)
+// ─────────────────────────────────────────────────────────────
+// El token no está en ninguna lista del exchange, así que su desplegable no lo
+// deja elegir hasta que el par existe. El router crea el par y mete la liquidez
+// en la misma transacción, así que aquí se hace todo sin salir de la app.
+
+// Se puede sustituir en las pruebas para no depender de un RPC público.
+function redDeLectura() {
+  if (state.redLiquidez) return state.redLiquidez;
+  return new ethers.JsonRpcProvider(KNOWN_CHAINS[CHAIN_ID_DEFECTO].rpc, CHAIN_ID_DEFECTO, {
+    staticNetwork: true,
+  });
+}
+
+function leerLiquidez() {
+  const panel = $('#panel-liquidez');
+  if (!panel) return;
+  if (!state.wallet || !window.WhaTakaLiquidez) {
+    panel.hidden = true;
+    return;
+  }
+  const LIQ = window.WhaTakaLiquidez;
+  const red = redDeLectura();
+  const token = new ethers.Contract(CONTRATO_WTK, ABI_LIQUIDEZ_TOKEN, red);
+  const estado = $('#liq-estado');
+
+  (async () => {
+    const dueno = await token.owner();
+    if (dueno.toLowerCase() !== state.wallet.toLowerCase()) {
+      panel.hidden = true;
+      return;
+    }
+    panel.hidden = false;
+    const par = await new ethers.Contract(LIQ.FACTORY, ABI_LIQUIDEZ_FABRICA, red).getPair(
+      CONTRATO_WTK,
+      LIQ.WPOL,
+    );
+    if (par === ethers.ZeroAddress) {
+      estado.textContent = 'el par todavía no existe';
+      return;
+    }
+    const contratoPar = new ethers.Contract(par, ABI_LIQUIDEZ_PAR, red);
+    const [token0, reservas] = await Promise.all([contratoPar.token0(), contratoPar.getReserves()]);
+    const wtkPrimero = token0.toLowerCase() === CONTRATO_WTK.toLowerCase();
+    const wtk = wtkPrimero ? reservas[0] : reservas[1];
+    const pol = wtkPrimero ? reservas[1] : reservas[0];
+    estado.textContent = `${LIQ.deWei(wtk, 18)} wtk · ${LIQ.deWei(pol, 18)} POL`;
+  })().catch(() => {
+    panel.hidden = true;
+  });
+}
+
+async function crearLiquidez() {
+  const boton = $('#btn-crear-liquidez');
+  const log = $('#liq-log');
+  const LIQ = window.WhaTakaLiquidez;
+  if (!LIQ) return;
+  const validado = LIQ.validar($('#liq-wtk').value, $('#liq-pol').value);
+  if (!validado.ok) {
+    log.textContent = validado.error;
+    return;
+  }
+  const proveedor = getWalletProvider();
+  if (!proveedor) {
+    log.textContent = 'Conecta la cartera antes de crear la liquidez.';
+    return;
+  }
+  boton.disabled = true;
+  try {
+    const red = new ethers.BrowserProvider(proveedor);
+    const firmante = await red.getSigner();
+    const cuenta = await firmante.getAddress();
+    const token = new ethers.Contract(CONTRATO_WTK, ABI_LIQUIDEZ_TOKEN, firmante);
+
+    const dueno = await token.owner();
+    if (dueno.toLowerCase() !== cuenta.toLowerCase()) {
+      throw new Error(
+        `la cartera conectada (${shortPeer(cuenta, 6, 4)}) no es la dueña del contrato (${shortPeer(dueno, 6, 4)})`,
+      );
+    }
+
+    const saldo = await token.balanceOf(cuenta);
+    if (saldo < validado.wtkWei) {
+      log.textContent = 'Sacando wtk del fondo de minería…';
+      const rescate = await token.rescueTokens(cuenta, validado.wtkWei - saldo);
+      await rescate.wait();
+    }
+
+    const permiso = await token.allowance(cuenta, LIQ.ROUTER);
+    if (permiso < validado.wtkWei) {
+      log.textContent = 'Autorizando al exchange a usar tus wtk…';
+      const aprobacion = await token.approve(LIQ.ROUTER, validado.wtkWei);
+      await aprobacion.wait();
+    }
+
+    log.textContent = 'Creando el par y añadiendo liquidez… confirma en tu wallet';
+    const router = new ethers.Contract(LIQ.ROUTER, ABI_LIQUIDEZ_ROUTER, firmante);
+    const plazo = Math.floor(Date.now() / 1000) + 1800;
+    const tx = await router.addLiquidityETH(
+      CONTRATO_WTK,
+      validado.wtkWei,
+      validado.wtkMin,
+      validado.polMin,
+      cuenta,
+      plazo,
+      { value: validado.polWei, gasLimit: 500000 },
+    );
+    log.textContent = `Transacción enviada ${tx.hash.slice(0, 12)}… esperando confirmación`;
+    await tx.wait();
+
+    const precio = LIQ.precioPolPorWtk(validado.wtkWei, validado.polWei);
+    log.textContent = `Listo: ${$('#liq-wtk').value} wtk y ${$('#liq-pol').value} POL en el par. Precio ${precio} POL por wtk.`;
+    toast('Liquidez añadida');
+    leerLiquidez();
+  } catch (err) {
+    log.textContent = `No se pudo: ${err.shortMessage || err.reason || err.message || 'error desconocido'}`;
+  } finally {
+    boton.disabled = false;
+  }
+}
+
+// ─────────────────────────────────────────────────────────────
 // Permisos (cámara, micrófono y avisos de mensajes)
 // ─────────────────────────────────────────────────────────────
 
@@ -5518,7 +5663,7 @@ async function activarAvisosPush() {
 // Un solo número para todo: el de las URL de index.html, la caché del service
 // worker y esta pantalla. Sirve para saber de un vistazo qué copia se está
 // usando cuando algo no cuadra. Lo comprueba test/version.test.js.
-const WHATAKA_BUILD = '125';
+const WHATAKA_BUILD = '126';
 
 const AVISO_LLAMADAS_CLAVE = 'whataka-aviso-llamadas-oculto';
 const AVISO_LLAMADAS_DIAS = 3;
@@ -5969,6 +6114,8 @@ function bindEvents() {
   });
   $('#btn-send-report').addEventListener('click', sendMiningReport);
   $('#btn-reclamar-arriba').addEventListener('click', sendMiningReport);
+  const botonLiquidez = $('#btn-crear-liquidez');
+  if (botonLiquidez) botonLiquidez.addEventListener('click', crearLiquidez);
   $('#btn-practicar').addEventListener('click', () => {
     window.open(new URL('manual.html#practicar', location.href).href, '_blank', 'noopener');
   });
