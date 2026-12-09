@@ -513,7 +513,33 @@ async function loadMiningConfig() {
   return state.miningConfig;
 }
 
+// El botón de la barra repite el estado de la tarjeta con un punto de color,
+// para que se vea desde cualquier pantalla sin bajar hasta la tarjeta.
+function pintarBotonCartera() {
+  const boton = $('#btn-dash-cartera');
+  const punto = $('#dash-cartera-punto');
+  const icono = $('#dash-cartera-icon');
+  if (!boton || !punto) return;
+  punto.className = 'punto-cartera';
+  let titulo = 'Conectar cartera';
+  if (state.wallet) {
+    if (state.walletVinculada === true) {
+      punto.classList.add('ok');
+      titulo = 'Cartera vinculada · toca para verla';
+    } else if (state.walletVinculada === false) {
+      punto.classList.add('aviso');
+      titulo = 'Cartera conectada sin vincular · toca para firmar';
+    } else {
+      titulo = 'Comprobando el vínculo de la cartera…';
+    }
+  }
+  if (icono) icono.style.opacity = state.wallet ? '1' : '.55';
+  boton.title = titulo;
+  boton.setAttribute('aria-label', titulo);
+}
+
 function updateWalletUI() {
+  pintarBotonCartera();
   const status = $('#wallet-status-text');
   const sub = $('#wallet-address-sub');
   if (!status || !sub) return;
@@ -5408,7 +5434,7 @@ async function activarAvisosPush() {
 // Un solo número para todo: el de las URL de index.html, la caché del service
 // worker y esta pantalla. Sirve para saber de un vistazo qué copia se está
 // usando cuando algo no cuadra. Lo comprueba test/version.test.js.
-const WHATAKA_BUILD = '119';
+const WHATAKA_BUILD = '120';
 
 const AVISO_LLAMADAS_CLAVE = 'whataka-aviso-llamadas-oculto';
 const AVISO_LLAMADAS_DIAS = 3;
@@ -5861,7 +5887,7 @@ function bindEvents() {
   $('#btn-practicar').addEventListener('click', () => {
     window.open(new URL('manual.html#practicar', location.href).href, '_blank', 'noopener');
   });
-  $('#connect-wallet-box').addEventListener('click', async () => {
+  async function accionCartera() {
     if (!state.wallet) return connectWallet();
     const vinculo = await verificarVinculo();
     if (vinculo && vinculo.coincide) {
@@ -5874,7 +5900,9 @@ function bindEvents() {
     const r = await registrarCartera(state.wallet);
     toast(r.ok ? 'Cartera vinculada: ya puedes cobrar' : `No se pudo vincular: ${r.motivo}`, 8000);
     await verificarVinculo();
-  });
+  }
+  $('#connect-wallet-box').addEventListener('click', accionCartera);
+  $('#btn-dash-cartera').addEventListener('click', accionCartera);
   $('#btn-connect-wallet').addEventListener('click', connectWallet);
   $('#btn-ver-niveles').addEventListener('click', verNiveles);
   $('#btn-sala').addEventListener('click', abrirSala);

@@ -286,6 +286,15 @@ se reservaban al firmar, así que cada intento fallido perdía lo medido.
 debajo se responde 400 con `faltaFormatted` y las unidades siguen pendientes.
 Con `MIN_CLAIM_WEI=0` se desactiva (lo usan las pruebas de vales).
 
+La barra superior tiene el botón de cartera (`#btn-dash-cartera`) junto a la
+bandera de idioma: comparte la acción de la tarjeta y un punto de color dice si
+el nodo cobra ahí (gris sin cartera, dorado sin vincular, verde vinculada).
+
+Cuidado al tocar estilos: la etiqueta `<style>` de la cabecera está mal cerrada
+y su primera mitad tiene las comillas escapadas (`&#34;`), así que el navegador
+no aplica nada de ahí. Lo que se ve viene de la segunda copia de la hoja. Los
+estilos nuevos van al final, justo antes de `</style>`.
+
 La tarjeta de la cartera pregunta al relé (`GET /api/wallets/:peerId`) en vez de
 suponer: distingue conectada, conectada sin vincular y vinculada, y avisa si el
 nodo cobra a otra dirección.

@@ -1,0 +1,42 @@
+'use strict';
+
+// El botón de cartera de la barra superior: existe junto a la bandera, comparte
+// la acción de la tarjeta y su punto de estado tiene estilos que el navegador
+// sí aplica (la primera mitad de la hoja está escapada y no cuenta).
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const raiz = path.join(__dirname, '..');
+const html = fs.readFileSync(path.join(raiz, 'index.html'), 'utf8');
+const app = fs.readFileSync(path.join(raiz, 'app.js'), 'utf8');
+
+test('el botón de cartera va en la barra, antes de la bandera de idioma', () => {
+  const barra = html.indexOf('id="bar-actions-dashboard"');
+  const boton = html.indexOf('id="btn-dash-cartera"');
+  const bandera = html.indexOf('id="btn-dash-idioma"');
+  assert.ok(barra > -1 && boton > barra, 'el botón vive dentro de la barra del panel');
+  assert.ok(boton < bandera, 'y aparece antes que la bandera');
+});
+
+test('la barra y la tarjeta comparten la misma acción de cartera', () => {
+  assert.match(app, /async function accionCartera\(\)/, 'hay una sola acción de cartera');
+  assert.match(app, /\$\('#connect-wallet-box'\)\.addEventListener\('click', accionCartera\)/);
+  assert.match(app, /\$\('#btn-dash-cartera'\)\.addEventListener\('click', accionCartera\)/);
+});
+
+test('el punto de estado se pinta según el vínculo', () => {
+  assert.match(app, /function pintarBotonCartera\(\)/);
+  assert.match(app, /punto\.classList\.add\('ok'\)/, 'vinculada en verde');
+  assert.match(app, /punto\.classList\.add\('aviso'\)/, 'sin vincular en dorado');
+  assert.match(app, /function updateWalletUI\(\) \{\s*\n\s*pintarBotonCartera\(\);/);
+});
+
+test('los estilos del punto están donde el navegador los lee', () => {
+  const fin = html.lastIndexOf('</style>');
+  const vivo = html.slice(html.lastIndexOf('MODO ZULIA DORADO', fin), fin);
+  assert.match(vivo, /\.punto-cartera\s*\{/, 'las reglas van tras la parte escapada de la hoja');
+  assert.match(vivo, /\.punto-cartera\.ok\s*\{\s*background:/);
+});

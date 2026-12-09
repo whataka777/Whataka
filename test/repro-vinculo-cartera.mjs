@@ -82,6 +82,18 @@ try {
   await page.waitForFunction(() => typeof state !== 'undefined' && Boolean(state.identity) && state.connected === true, null, { timeout: 20000 });
   const peerId = await page.evaluate(() => state.identity.peerId);
 
+  // 0. El botón de la barra, junto a las banderas, arranca sin cartera.
+  const barraInicial = await page.evaluate(() => {
+    const b = document.querySelector('#btn-dash-cartera');
+    const p = document.querySelector('#dash-cartera-punto');
+    return b && p ? { titulo: b.title, punto: p.className } : null;
+  });
+  comprueba(Boolean(barraInicial), 'la barra tiene el botón de cartera junto a las banderas');
+  comprueba(
+    Boolean(barraInicial) && barraInicial.titulo === 'Conectar cartera' && !barraInicial.punto.includes('ok'),
+    'sin cartera, el botón de la barra invita a conectar',
+  );
+
   // 1. Sin cartera: la tarjeta invita a conectar.
   comprueba(
     (await page.textContent('#wallet-status-text')).includes('Conectar cartera'),
@@ -105,6 +117,24 @@ try {
     (await page.textContent('#wallet-status-text')).includes('vinculada'),
     'la tarjeta confirma “Cartera vinculada”',
   );
+  const barraVinculada = await page.evaluate(() => {
+    const b = document.querySelector('#btn-dash-cartera');
+    const p = document.querySelector('#dash-cartera-punto');
+    return { titulo: b.title, punto: p.className };
+  });
+  comprueba(barraVinculada.punto.includes('ok'), 'el punto de la barra se pone verde al vincular');
+  comprueba(
+    barraVinculada.titulo.includes('vinculada'),
+    'el botón de la barra avisa de que la cartera está vinculada',
+  );
+  // Pulsarlo ya vinculada abre el detalle, sin pedir otra firma.
+  await page.evaluate(() => document.querySelector('#btn-dash-cartera').click());
+  await espera(400);
+  comprueba(
+    (await page.evaluate(() => state.walletVinculada)) === true,
+    'pulsar el botón de la barra no rompe el vínculo',
+  );
+
   const enRelay = await (await fetch(`${BASE}/api/wallets/${peerId}`)).json();
   comprueba(
     enRelay.wallet && enRelay.wallet.address.toLowerCase() === cartera.address.toLowerCase(),
