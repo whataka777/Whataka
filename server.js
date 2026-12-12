@@ -985,10 +985,10 @@ app.post('/api/push/unsubscribe', (req, res) => {
 const PUBLIC_FILES = new Set([
   '/', '/index.html', '/app.js', '/sw.js', '/manifest.webmanifest',
   '/deploy.html', '/contract-artifact.js', '/recuperar.html', '/manual.html',
-  '/liquidez.html', '/tokenlist.json',
+  '/token.html', '/liquidez.html', '/tokenlist.json',
   '/docs/ejemplo-pack-stickers.json',
 ]);
-const PUBLIC_DIRS = ['/vendor/', '/icons/', '/lib/'];
+const PUBLIC_DIRS = ['/vendor/', '/icons/', '/lib/', '/assets/'];
 app.use((req, res, next) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') return next();
   const p = req.path;

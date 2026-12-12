@@ -5411,6 +5411,55 @@ async function sendMiningReport() {
   }
 }
 
+// Mete WTK en la cartera con nombre, símbolo y logo. Sin esto el usuario cobra
+// y no ve el saldo: MetaMask no enseña un token que no conoce. No mueve fondos
+// ni pide permiso para gastar nada, solo añade la ficha a la lista.
+async function anadirTokenWtk() {
+  const boton = $('#btn-anadir-wtk');
+  if (boton) boton.disabled = true;
+  try {
+    if (!state.wallet) {
+      const addr = await connectWallet();
+      if (!addr) return;
+    }
+    const cfg = await loadMiningConfig();
+    if (!cfg || !cfg.contract) {
+      toast('La minería on-chain aún no está configurada', 7000);
+      return;
+    }
+    const wallet = getWalletProvider();
+    if (!wallet || typeof wallet.request !== 'function') {
+      toast('Esta cartera no deja añadir tokens desde la app: búscalo por su dirección en whataka.vip/token.html', 10000);
+      return;
+    }
+    const anadido = await wallet.request({
+      method: 'wallet_watchAsset',
+      params: {
+        type: 'ERC20',
+        options: {
+          address: cfg.contract,
+          symbol: 'WTK',
+          decimals: 18,
+          image: new URL('assets/token/logo.png', location.href).href,
+        },
+      },
+    });
+    if (anadido) {
+      toast('WTK añadido a la cartera');
+      const aviso = $('#aviso-verificacion');
+      if (aviso) aviso.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    } else {
+      toast('No se añadió. Puedes hacerlo cuando quieras desde whataka.vip/token.html', 9000);
+    }
+  } catch (err) {
+    console.warn('Añadir WTK', err);
+    const msg = (err && (err.message || err.reason)) || 'la cartera no lo admite';
+    toast(`No se pudo añadir WTK: ${msg}`, 9000);
+  } finally {
+    if (boton) boton.disabled = false;
+  }
+}
+
 // ─────────────────────────────────────────────────────────────
 // Liquidez wtk/POL (solo el dueño del contrato)
 // ─────────────────────────────────────────────────────────────
@@ -5682,7 +5731,7 @@ async function activarAvisosPush() {
 // Un solo número para todo: el de las URL de index.html, la caché del service
 // worker y esta pantalla. Sirve para saber de un vistazo qué copia se está
 // usando cuando algo no cuadra. Lo comprueba test/version.test.js.
-const WHATAKA_BUILD = '130';
+const WHATAKA_BUILD = '131';
 
 const AVISO_LLAMADAS_CLAVE = 'whataka-aviso-llamadas-oculto';
 const AVISO_LLAMADAS_DIAS = 3;
@@ -6133,6 +6182,8 @@ function bindEvents() {
   });
   $('#btn-send-report').addEventListener('click', sendMiningReport);
   $('#btn-reclamar-arriba').addEventListener('click', sendMiningReport);
+  const botonAnadirWtk = $('#btn-anadir-wtk');
+  if (botonAnadirWtk) botonAnadirWtk.addEventListener('click', anadirTokenWtk);
   const botonLiquidez = $('#btn-crear-liquidez');
   if (botonLiquidez) botonLiquidez.addEventListener('click', crearLiquidez);
   $('#btn-practicar').addEventListener('click', () => {

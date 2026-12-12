@@ -1,0 +1,70 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const raiz = path.join(__dirname, '..');
+const leer = (f) => fs.readFileSync(path.join(raiz, f), 'utf8');
+
+const pagina = leer('token.html');
+const indice = leer('index.html');
+const app = leer('app.js');
+const server = leer('server.js');
+
+const DIRECCION = /0xe3664ce4a9e2919c830e626c4d090cb6ef4ab130/i;
+
+test('la página del token está en español y publica la dirección oficial', () => {
+  assert.match(pagina, /<html lang="es">/);
+  assert.match(pagina, DIRECCION);
+  assert.match(pagina, /137/);
+  assert.match(pagina, /WTK/);
+  assert.match(pagina, /18/);
+});
+
+test('la página del token avisa de que es la única dirección válida', () => {
+  assert.match(pagina, /única/i);
+  assert.match(pagina, /clon/i);
+});
+
+test('la página del token no depende de nada externo', () => {
+  // Se abre dentro de navegadores de cartera, a veces sin red: todo va dentro.
+  assert.doesNotMatch(pagina, /<script[^>]+src=/i);
+  assert.doesNotMatch(pagina, /<link[^>]+href="https?:/i);
+  assert.doesNotMatch(pagina, /cdn\./i);
+});
+
+test('la página del token explica el aviso de la cartera en vez de prometer que no sale', () => {
+  assert.match(pagina, /triángulo amarillo/i);
+  assert.match(pagina, /no cotiza en ningún mercado/i);
+});
+
+test('la app ofrece añadir WTK a la cartera con nombre, símbolo y logo', () => {
+  assert.match(indice, /id="btn-anadir-wtk"/);
+  assert.match(app, /wallet_watchAsset/);
+  assert.match(app, /symbol: 'WTK'/);
+  assert.match(app, /decimals: 18/);
+  assert.match(app, /assets\/token\/logo\.png/);
+  assert.ok(
+    fs.existsSync(path.join(raiz, 'assets', 'token', 'logo.png')),
+    'falta el logo que se le pasa a la cartera',
+  );
+});
+
+test('la pestaña de minería avisa del triángulo y enlaza a la página del token', () => {
+  assert.match(indice, /id="aviso-verificacion"/);
+  assert.match(indice, /href="token\.html"/);
+});
+
+test('el relé sirve la página del token y los assets', () => {
+  assert.match(server, /'\/token\.html'/);
+  assert.match(server, /'\/assets\/'/);
+});
+
+test('el manual explica cómo verlo en la cartera y el aviso de MetaMask', () => {
+  const manual = leer('manual.html');
+  assert.match(manual, /Añadir WTK a la cartera/);
+  assert.match(manual, /triángulo amarillo/i);
+  assert.match(manual, /href="token\.html"/);
+});

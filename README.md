@@ -26,7 +26,9 @@ node scripts/verificar-contrato.js 0xE3664CE4A9e2919c830E626C4D090cb6EF4AB130
 ```
 
 Los metadatos para carteras están en [`tokenlist.json`](tokenlist.json) y en
-[`assets/token/info.json`](assets/token/info.json).
+[`assets/token/info.json`](assets/token/info.json). La página pública, con la
+dirección oficial y el botón para añadir el token, es
+<https://whataka.vip/token.html>.
 
 > ✅ ¿Quieres comprobar el token tú mismo? Lee
 > [`docs/VALIDACION-TOKEN.md`](docs/VALIDACION-TOKEN.md): datos leídos de la
