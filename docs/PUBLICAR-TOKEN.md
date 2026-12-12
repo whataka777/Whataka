@@ -59,21 +59,66 @@ Los cinco tienen que dar `200`. `/api/mining/config` tiene que responder
 
 ### Requisitos que hay que hacer antes de enviar
 
-1. **Verificar la propiedad de la dirección del contrato.** Es el paso que más
-   se atasca. Entra en <https://polygonscan.com/verifyaddress> con la sesión
-   iniciada, conecta MetaMask **con la cuenta dueña**
-   `0xb8AE095350e8B141204b4bD61894be08EFed54fc` y firma el mensaje que te
-   propone. Firmar un mensaje no cuesta gas y no da permiso para mover fondos.
-   Si MetaMask está con otra cuenta, la firma no vale y el formulario te
-   rechazará el envío.
+1. **Verificar la propiedad de la dirección del contrato.** Ojo con esto:
+   Polygonscan pide firmar con la dirección que **desplegó** el contrato, y esa
+   no es la dueña. Está explicado en «Firmar la verificación de propiedad».
 2. **Logo en el formato que piden.** Sus guías aceptan SVG de 32×32 o PNG de
    64×64. En el repositorio están los dos, ya generados:
    - `assets/token/logo-64.png` (6,5 KB, 64×64)
    - `assets/token/logo-32.svg` (32×32, vectorial)
-3. **Al menos una red social del proyecto.** El formulario no la exige, pero un
-   token sin ninguna cuenta pública se rechaza más. Si no tienes, crea una de X
-   o un canal de Telegram del proyecto antes de enviar, y úsala también en la
-   web.
+3. **Redes sociales: la web no cuenta como red.** El formulario tiene un campo
+   para la web y otro para redes. `whataka.vip` va en el primero, no en el
+   segundo. En redes sirve el repositorio
+   (`https://github.com/whataka777/Whataka`), que es una cuenta pública del
+   proyecto; X o Telegram no son obligatorios y su ausencia no es motivo de
+   rechazo por sí sola.
+
+### Firmar la verificación de propiedad
+
+Este es el paso que se atasca, y el motivo es una confusión muy común: hay dos
+direcciones distintas y hay que firmar con la primera.
+
+| | Dirección | Qué hizo |
+|---|---|---|
+| **Creador** (con esta se firma) | `0x9e62361d0afb3be451705c1786708382f2b18fe2` | desplegó el contrato el 8/12/2026 |
+| Dueño actual | `0xb8AE095350e8B141204b4bD61894be08EFed54fc` | recibió la propiedad un minuto después |
+
+Si firmas con la dueña, el mensaje no verifica y el formulario rechaza el envío.
+Está comprobado en la cadena: la dueña envió 2 POL a la creadora, la creadora
+desplegó, puso el tope de emisión a cero y traspasó la propiedad, y devolvió el
+POL sobrante a la dueña.
+
+**Dónde está esa clave.** Es la cartera temporal del despliegue: el
+`DEPLOYER_KEY` del `.env.mainnet` que se usó ese día. No está en el repositorio,
+y no debe estarlo. Búscala en ese archivo, en la máquina desde la que se lanzó,
+o en el historial de comandos. Si usas MetaMask, impórtala como cuenta nueva con
+su clave privada y ya puedes firmar desde ahí.
+
+**Los pasos** (10 minutos, sin gas):
+
+1. Abre <https://polygonscan.com/verifyaddress> con la sesión iniciada.
+2. Conecta MetaMask con la cuenta `0x9e62…8fe2`, no con la dueña.
+3. Comprueba el mensaje antes de firmar: dirá tu usuario de Polygonscan, la
+   fecha y la dirección del contrato. Si la dirección que aparece no es
+   `0xE3664CE4A9e2919c830E626C4D090cb6EF4AB130`, no firmes.
+4. Pulsa **Sign**. Firmar un mensaje no cuesta gas y no da permiso para mover
+   fondos.
+5. **Click to Proceed** → **Verify Ownership**.
+6. La dirección aparece ya en tu perfil, en **Verified Addresses**. Desde ahí
+   está **Update Token Information**, que es el mismo formulario del paso
+   siguiente.
+
+**Si la clave de la creadora no aparece por ningún lado.** Sin ella no hay
+verificación por la vía normal, y sin verificación no se puede enviar el
+formulario. Quedan dos caminos, ninguno garantizado:
+
+- Escribir al soporte de Polygonscan contando el caso tal cual: desplegador
+  temporal, financiado desde la dueña y con la propiedad traspasada al minuto,
+  y adjuntar una firma del dueño. Su documentación solo contempla esta excepción
+  para tokens puente, así que pueden decir que no.
+- Quedarse sin ficha en el explorador. El token funciona igual, MetaMask lo
+  añade igual y el triángulo no depende de esto. Es cosmético, no es un fallo
+  del token.
 
 ### El formulario
 
@@ -179,6 +224,7 @@ Sin mercado vivo, la solicitud se rechaza. Por eso este paso va después del 3.
 | Manual | https://whataka.vip/manual.html |
 | Token en Polygonscan | https://polygonscan.com/token/0xE3664CE4A9e2919c830E626C4D090cb6EF4AB130 |
 | Dueño del contrato | https://polygonscan.com/address/0xb8AE095350e8B141204b4bD61894be08EFed54fc |
+| Creador del contrato (con esta se firma) | https://polygonscan.com/address/0x9e62361d0afb3be451705c1786708382f2b18fe2 |
 | Verificar propiedad del contrato | https://polygonscan.com/verifyaddress |
 | Formulario de datos del token | https://polygonscan.com/tokenupdate |
 | Token list | https://whataka.vip/tokenlist.json |

@@ -86,3 +86,10 @@ test('el paquete de envío nombra los formularios y no promete el triángulo', (
   assert.match(guia, /hola@whataka\.vip/);
   assert.match(guia, /no prometer que el triángulo desaparece/i);
 });
+
+test('la guía dice que la firma va con el creador, no con el dueño', () => {
+  const guia = leer('docs/PUBLICAR-TOKEN.md');
+  assert.match(guia, /0x9e62361d0afb3be451705c1786708382f2b18fe2/);
+  assert.match(guia, /firmar con la dirección que \*\*desplegó\*\* el contrato/);
+  assert.match(guia, /la web no cuenta como red/i);
+});
