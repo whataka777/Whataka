@@ -796,6 +796,28 @@ tu propio token en Polygon, con suministro inicial, halving y tope anual. Es una
 herramienta para quien quiera montar su moneda de minería; no hace falta para usar
 Whataka y cuesta gas real. Si solo quieres usar la app, ignórala.</p>
 
+<h3>Ver el WTK en tu cartera</h3>
+<p>Cobrar WTK no basta para verlo: la cartera solo enseña los tokens que conoce.
+En <strong>Minería</strong> hay un botón, <strong>Añadir WTK a la cartera</strong>,
+que se lo presenta a MetaMask con su nombre, su símbolo y su logo. No mueve fondos
+ni da permiso para gastar nada.</p>
+<p>Si tu cartera no admite ese botón, añádelo a mano con «Importar token» y estos
+datos. La dirección oficial, y la única válida, está publicada en
+<a href="token.html">whataka.vip/token.html</a>:</p>
+<table>
+  <tr><th>Red</th><td>Polygon (137)</td></tr>
+  <tr><th>Dirección</th><td><code>0xE3664CE4A9e2919c830E626C4D090cb6EF4AB130</code></td></tr>
+  <tr><th>Símbolo</th><td><code>wtk</code> (en la cadena va en minúsculas)</td></tr>
+  <tr><th>Decimales</th><td><code>18</code></td></tr>
+</table>
+
+<div class="aviso"><b>El triángulo amarillo de MetaMask</b>
+MetaMask marca con un aviso los tokens que no puede confirmar con fuentes de
+confianza. WTK todavía no cotiza en ningún mercado, así que el aviso es lo
+esperado y no significa que el token esté mal. Desaparecerá cuando haya mercado;
+mientras tanto, comprueba que la dirección es exactamente la de arriba y sigue.
+</div>
+
 <h2 id="donaciones"><span class="num">11</span> Donaciones</h2>
 <p>Whataka es gratis y sigue funcionando dones o no dones. La sala de donaciones
 existe para pagar dos cosas concretas y visibles:</p>
@@ -1036,8 +1058,16 @@ Whataka te avisa en el chat y te pide que vuelvas a comprobar el número.</p>
   <tr><td>No sé qué está fallando</td><td>Abre <strong>Ajustes → DIAGNÓSTICO</strong>:
       comprueba el relé, los avisos, la cámara, el micrófono y la versión. Toca
       <strong>Copiar informe</strong> y pégalo donde te pidan ayuda.</td></tr>
-  <tr><td>La minería dice «no configurada»</td><td>Es lo esperado en esta
-      versión: está en pruebas.</td></tr>
+  <tr><td>Cobro WTK pero no veo el saldo en la cartera</td><td>Toca <strong>Añadir
+      WTK a la cartera</strong> en Minería. Si tu cartera no lo admite, impórtalo a
+      mano con la dirección de <a href="token.html">whataka.vip/token.html</a>.</td></tr>
+  <tr><td>MetaMask marca WTK con un triángulo amarillo</td><td>Es lo esperado
+      mientras WTK no cotice en ningún mercado: la cartera no puede confirmar el
+      token. No afecta a tus cobros. Comprueba que la dirección es la oficial en
+      <a href="token.html">whataka.vip/token.html</a>.</td></tr>
+  <tr><td>La minería dice «no configurada»</td><td>El relé no está entregando el
+      contrato y el firmante. En producción sí está configurada: comprueba la
+      conexión y recarga. Si sigue, abre <strong>Ajustes → DIAGNÓSTICO</strong>.</td></tr>
 </table>
 
 <h2 id="reles"><span class="num">16</span> Relés propios y respaldo</h2>

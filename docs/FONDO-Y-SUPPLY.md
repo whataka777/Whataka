@@ -5,8 +5,8 @@ pueden crear más, y el sistema de minado genera más tokens hasta que se acaben
 los 100.000.000."*
 
 Respuesta corta: **el minado NO crea tokens nuevos. Reparte los que ya existen.**
-Pero tu preocupación es real: el fondo de 90M **sí puede agotarse** si hay
-muchísimos usuarios. Abajo está con números leídos de la blockchain.
+Pero tu preocupación es real: el fondo **sí puede agotarse** si hay muchísimos
+usuarios. Abajo está con números leídos de la blockchain de Polygon.
 
 ---
 
@@ -14,10 +14,10 @@ muchísimos usuarios. Abajo está con números leídos de la blockchain.
 
 Hay que separar dos cosas:
 
-| | Qué es | Estado real (leído on-chain) |
+| | Qué es | Estado real (leído on-chain el 12/12) |
 | --- | --- | --- |
 | **Oferta total** | Cuántos WTK existen en el mundo | **100.000.000** |
-| **Fondo de minería** | Cuántos quedan por repartir | **90.000.000** |
+| **Fondo de minería** | Cuántos quedan por repartir | **99.989.997,841** |
 
 - Los **100M ya están creados**. Esa es la oferta total y **está congelada**.
 - El **tope de emisión es 0** (`annualMintCap = 0`): **nadie** —ni tú— puede crear
@@ -25,24 +25,26 @@ Hay que separar dos cosas:
 - El minado **no acuña**: coge WTK **del fondo** y los entrega al usuario.
   Es como vaciar una hucha, no como fabricar monedas.
 
-> **Entonces, ¿el minado genera tokens nuevos? NO.** Reparte los 90M que ya
+> **Entonces, ¿el minado genera tokens nuevos? NO.** Reparte los que ya
 > existen. Cuando el fondo llega a cero, el minado se para.
 
 ---
 
-## 2. La prueba (leída de la blockchain de Amoy)
+## 2. La prueba (leída de la blockchain de Polygon)
 
 ```
-contrato        : 0x57C997a406a0295dEb8A16117969873AAf4B41Fb
-totalSupply     : 100.000.000 WTK      ← la oferta total, congelada
-fondo           :  90.000.000 WTK      ← lo que queda por repartir
-annualMintCap   : 0                    ← NADIE puede acuñar más, nunca
-autoMintTopUp   : false                ← si el fondo se vacía, el minado PARA
-rewardFactor    : 0,001 WTK por punto  ← se parte por la mitad cada año
+contrato        : 0xE3664CE4A9e2919c830E626C4D090cb6EF4AB130
+totalSupply     : 100.000.000 WTK       ← la oferta total, congelada
+fondo           :  99.989.997,841 WTK   ← lo que queda por repartir
+annualMintCap   : 0                     ← NADIE puede acuñar más, nunca
+autoMintTopUp   : false                 ← si el fondo se vacía, el minado PARA
+rewardFactor    : 0,001 WTK por punto   ← se parte por la mitad cada año
 ```
 
-**Los 10M que faltan** (100M − 90M) están fuera del fondo: en la liquidez del
-pool y en circulación. No desaparecen; ya están repartidos.
+**Lo que falta del fondo** (100M − 99.989.997,841) son 2.159 WTK: 10.000 están en
+la cartera del dueño desde el despliegue y 2,159 los han cobrado ya dos mineros
+en 7 reclamos. No desaparecen; ya están repartidos. Todavía **no hay pool de
+liquidez**, así que no hay WTK "en el mercado" ni precio de referencia.
 
 ---
 
@@ -117,7 +119,7 @@ Tienes razón en que **hay dos cantidades diferentes**, pero no son las que cree
 
 ## 6. Resumen en una frase
 
-El minado **no crea** tokens: reparte los 90M que ya existen. La oferta total
+El minado **no crea** tokens: reparte los que ya existen. La oferta total
 (100M) está congelada y solo baja cuando se quema. Si el fondo se agota con
 muchos usuarios, se **recarga con los ingresos** (`recycleFees`), sin crear nada
 nuevo. Tu economía es **deflacionaria y sostenible**.

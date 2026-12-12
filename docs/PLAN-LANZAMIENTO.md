@@ -1,24 +1,26 @@
 # Plan de lanzamiento de Whataka en Polygon real
 
-> **Estado: listo para lanzar.** Todo está comprobado contra Polygon mainnet
-> (chainId 137) el 2026-11-16. Lo único que falta es **depositar el gas** en la
-> wallet de despliegue y ejecutar **un comando**.
+> **Estado: lanzado el 2026-12-08.** Este documento se conserva como receta y
+> como histórico de la preparación. Los datos vigentes están al principio; los
+> pasos de abajo siguen sirviendo para repetir el despliegue en otra red o para
+> auditar lo que se hizo.
 >
 > | Dato | Valor |
 > | --- | --- |
-> | **Wallet que recibe el gas** | `0x5dca4aBB6D05A37442c152A7AC9B60a3a3E1AAe6` |
+> | **Token WTK (vivo)** | `0xE3664CE4A9e2919c830E626C4D090cb6EF4AB130` |
+> | **Dueño** | `0xb8AE095350e8B141204b4bD61894be08EFed54fc` |
+> | **Firmante de vales** | `0x2a7F39bDF3dAe21c240536C4d26c05De0087127a` |
 > | Red | Polygon mainnet (chainId **137**), gas en **POL** |
-> | Gas necesario | **~2,7 millones de gas ≈ 1,05 POL ≈ $0,08** (con el gas alto de hoy; suele ser menos) |
-> | Cuánto depositar | **2 POL** (cubre el lanzamiento y sobra para gas futuro) |
-> | Comando del lanzamiento | `node scripts/lanzar.js` (ver paso 2) |
+> | Oferta | 100.000.000 WTK congelados (`annualMintCap=0`) |
+> | Liquidez | **ninguna todavía**: no hay par WTK/POL, WTK/USDC ni WTK/USDT |
 
 Este documento explica, paso a paso, todo lo necesario para lanzar la app
 en **Polygon mainnet (chainId 137)**. Está escrito para que no haya que
 improvisar el día del lanzamiento.
 
-Todo el trabajo previo ya está hecho y probado en **Polygon Amoy** (testnet).
-Lanzar en real es **repetir los mismos scripts** cambiando el RPC y usando
-QuickSwap en lugar del pool de prueba.
+El lanzamiento real ya se hizo. La cartera de gas y el oráculo que aparecen más
+abajo (`0x5dca4a…`, `0x6C64E1…`) eran los previstos en noviembre y **no** son los
+que quedaron: los definitivos son los de la tabla de arriba.
 
 ---
 
@@ -35,9 +37,11 @@ QuickSwap en lugar del pool de prueba.
 - **Dry-run real** contra Polygon mainnet: `2.665.534 gas` → `1,05 POL` con el
   gas de hoy (394 gwei), `≈ $0,083`. Con gas normal (~30 gwei) son `~0,08 POL`
   (`≈ $0,006`).
-- Claves generadas y guardadas en `.env.mainnet` (ignorado por git):
-  - **Desplegador / dueño**: `0x5dca4aBB6D05A37442c152A7AC9B60a3a3E1AAe6`
-  - **Oráculo (firma vales)**: `0x6C64E16fAa87fd0BfBDba95eCae0454Bc5ffc3bD`
+- Claves que se generaron entonces en `.env.mainnet` (ignorado por git) y que
+  **no** son las del lanzamiento real:
+  - **Desplegador / dueño previsto**: `0x5dca4aBB6D05A37442c152A7AC9B60a3a3E1AAe6`
+  - **Oráculo previsto**: `0x6C64E16fAa87fd0BfBDba95eCae0454Bc5ffc3bD`
+  - **Reales**: dueño `0xb8AE0953…54fc`, oráculo `0x2a7F39bD…127a`
 
 ---
 
@@ -59,13 +63,24 @@ QuickSwap en lugar del pool de prueba.
 
 ---
 
-## 2. Lo que YA está hecho (en Amoy)
+## 2. Lo que YA está hecho
+
+**En Polygon (producción, 2026-12-08):**
+
+| Pieza | Dirección / valor | Estado |
+| --- | --- | --- |
+| Token WTK (minable) | `0xE3664CE4A9e2919c830E626C4D090cb6EF4AB130` | ✅ Desplegado, fuente verificado y congelado |
+| Fondo dentro del contrato | 99.989.997,841 WTK | ✅ Repartiéndose por minería |
+| Config "valiosa" (escasez) | `annualMintCap=0`, `autoMintTopUp=false` | ✅ Aplicada on-chain |
+| Pool WTK/POL, WTK/USDC o WTK/USDT | — | ❌ **No existe ninguno todavía** |
+
+**En Amoy (histórico de pruebas, ya no se usa):**
 
 | Pieza | Dirección en Amoy | Estado |
 | --- | --- | --- |
-| Token WTK (minable) | `0x57C997a406a0295dEb8A16117969873AAf4B41Fb` | ✅ Desplegado y congelado |
-| Pool de ensayo WTK/TUSD | `0x732F63C050a2d78F6fD75e1b0394d2e1B703aA95` | ✅ Liquidez de prueba |
-| Config "valiosa" (escasez) | `annualMintCap=0`, `autoMintTopUp=false` | ✅ Aplicada on-chain |
+| Token WTK (minable) | `0x57C997a406a0295dEb8A16117969873AAf4B41Fb` | Histórico; el relé no lo usa |
+| Pool de ensayo WTK/TUSD | `0x732F63C050a2d78F6fD75e1b0394d2e1B703aA95` | Liquidez de prueba |
+| Contrato muerto | `0x4b0C9d8233DeFa8EcDF28D7a2bAa3EDaa4C8252B` | Claves perdidas, 90M congelados |
 
 **Decisión de economía:** el creador **no cobra nada**. El valor crece por
 **escasez** (oferta congelada) y **utilidad** (la app), no por comisiones.

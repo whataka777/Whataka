@@ -114,6 +114,8 @@ async function main() {
   if (reportSigner && ourSigner) {
     console.log(oracleOk ? '  ✅ COINCIDEN → el contrato aceptará nuestros vales'
       : '  ❌ NO coinciden → ningún cobro pasaría');
+  } else if (reportSigner) {
+    console.log('  ℹ️ Sin clave local no se puede comparar; el paso 7 se omite.');
   }
   for (const fn of ['owner', 'rewardFactor', 'paused']) {
     try {
@@ -125,7 +127,9 @@ async function main() {
 
   console.log('PASO 7 — Simulación de pago real (eth_call, sin gas)');
   if (!oracleOk) {
-    console.log('  ⚠️ Omitida: el oráculo del contrato no coincide con el de este backend.');
+    console.log(ourSigner
+      ? '  ⚠️ Omitida: el oráculo del contrato no coincide con el de este backend.'
+      : `  ⚠️ Omitida: falta la clave del oráculo en ${SIGNER_KEY_FILE}.`);
     console.log(SEP);
     return;
   }

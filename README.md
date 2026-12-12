@@ -4,12 +4,49 @@ Mensajería **P2P cifrada de extremo a extremo** instalable como app (PWA).
 El servidor es un **relé tonto**: reenvía sobres cifrados y mantiene la
 presencia de los nodos, pero nunca ve el texto en claro.
 
-- App: <https://whataka777.github.io/Whataka/>
-- Relé: `https://whataka-relay.onrender.com`
+- App: <https://whataka.vip>
+- Relé: `https://whataka-relay.onrender.com` (mismo servicio detrás de `whataka.vip`)
+- Copia en GitHub Pages: <https://whataka777.github.io/Whataka/> (redirige al dominio oficial)
 
-> 📄 ¿Vas a lanzar el proyecto en Polygon real? Lee
-> [`docs/PLAN-LANZAMIENTO.md`](docs/PLAN-LANZAMIENTO.md): pasos, costes y
-> cuánto dinero hace falta.
+## Token WTK (Polygon, cadena 137)
+
+| Dato | Valor |
+| --- | --- |
+| Contrato | `0xE3664CE4A9e2919c830E626C4D090cb6EF4AB130` |
+| Nombre / símbolo / decimales | whataka coin / wtk / 18 |
+| Oferta | 100.000.000, **congelada** (`annualMintCap=0`, `autoMintTopUp=false`) |
+| Dueño | `0xb8AE095350e8B141204b4bD61894be08EFed54fc` |
+| Firmante de vales | `0x2a7F39bDF3dAe21c240536C4d26c05De0087127a` |
+| Liquidez | ninguna todavía: no hay par WTK/POL ni WTK/stable |
+
+Para comprobar cualquiera de esos datos sin fiarse de este archivo:
+
+```bash
+node scripts/verificar-contrato.js 0xE3664CE4A9e2919c830E626C4D090cb6EF4AB130
+```
+
+Y una firma, por ejemplo la del correo al soporte de Polygonscan, se comprueba
+igual sin depender de su web:
+
+```bash
+node scripts/verificar-firma.js "<mensaje firmado>" <firma> <dirección>
+```
+
+Los metadatos para carteras están en [`tokenlist.json`](tokenlist.json) y en
+[`assets/token/info.json`](assets/token/info.json). La página pública, con la
+dirección oficial y el botón para añadir el token, es
+<https://whataka.vip/token.html>.
+
+> ✅ ¿Quieres comprobar el token tú mismo? Lee
+> [`docs/VALIDACION-TOKEN.md`](docs/VALIDACION-TOKEN.md): datos leídos de la
+> cadena, cobros reales ya pagados y los comandos para repetirlo.
+>
+> 📮 Para que el token salga con logo y datos en Polygonscan, MetaMask y los
+> agregadores: [`docs/PUBLICAR-TOKEN.md`](docs/PUBLICAR-TOKEN.md) trae los
+> formularios, los textos listos para pegar y los logos en el formato que piden.
+>
+> 📄 Cómo se lanzó en Polygon real: [`docs/PLAN-LANZAMIENTO.md`](docs/PLAN-LANZAMIENTO.md):
+> pasos, costes y cuánto dinero hace falta.
 >
 > 📈 ¿Tienes poco capital? Lee
 > [`docs/CRECER-CON-POCO-CAPITAL.md`](docs/CRECER-CON-POCO-CAPITAL.md):

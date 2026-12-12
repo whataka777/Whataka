@@ -194,13 +194,17 @@ La app permite donar **en WTK** además de en dinero (PayPal). El flujo es una
 Esto cumple la regla de oro (§2) y evita la trampa 3 (§3): al no haber custodia
 no hay licencia MiCA. Como no se promete nada a cambio, tampoco cae en la trampa 2.
 
-Datos on-chain usados (Polygon Amoy, cadena 80002):
+Datos on-chain usados (Polygon, cadena 137):
 
 | Dato | Valor |
 | --- | --- |
-| Token WTK (`whataka coin`) | `0x57C997a406a0295dEb8A16117969873AAf4B41Fb` |
+| Token WTK (`whataka coin`) | `0xE3664CE4A9e2919c830E626C4D090cb6EF4AB130` |
 | Decimales | 18 |
-| Cartera que recibe (dueño del contrato) | `0xAdd0f33B4680289892F001BAC049b9579548b5d9` |
+| Cartera que recibe (dueño del contrato) | `0xb8AE095350e8B141204b4bD61894be08EFed54fc` |
+
+> La cartera anterior (`0xAdd0…b5d9`) era la dueña del contrato de prueba de
+> Amoy y **su clave está perdida**: lo que se envíe allí no se puede recuperar.
+> La app usa `0xb8AE…54fc` como respaldo cuando el relé no dice otra cosa.
 
 > Aviso fiscal: **recibir** WTK puede ser un ingreso/ganancia patrimonial según
 > su valor en el momento de recibirlo (ver §5). Guarda el registro de cada donación.
