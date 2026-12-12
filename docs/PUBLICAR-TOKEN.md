@@ -318,12 +318,13 @@ Proof of control of the owner address. I signed the message below with
 https://polygonscan.com/verifiedSignatures
 
 Message signed:
-"[polygonscan.com <date> <time>] I, <your Polygonscan username>, hereby verify
-that I am the owner of the token contract address
-0xE3664CE4A9e2919c830E626C4D090cb6EF4AB130, and that it was deployed on my
-behalf by the temporary address 0x9e62361d0afb3be451705c1786708382f2b18fe2,
-which transferred ownership to 0xb8AE095350e8B141204b4bD61894be08EFed54fc at
-block 98689679."
+"[polygonscan.com 12/12/2026 09:15:00] I, <your Polygonscan username>, hereby
+verify that I am the owner/creator of the address
+[0xb8AE095350e8B141204b4bD61894be08EFed54fc]. This address is the current owner
+of the token contract 0xE3664CE4A9e2919c830E626C4D090cb6EF4AB130, which was
+deployed on my behalf by the temporary address
+0x9e62361d0afb3be451705c1786708382f2b18fe2 and transferred to me at block
+98689679."
 
 Signature: 0x<la firma que devuelve la cartera>
 
@@ -346,4 +347,33 @@ Dos cosas que no se hacen en ese correo: **no mandar la clave privada** de
 ninguna cartera, y no prometer que la creadora sigue existiendo si no es verdad.
 El correo cuenta lo que hay, con hashes que cualquiera puede mirar, y deja la
 decisión a ellos.
+
+### Cómo se firma, y cómo se ve cuando está bien
+
+1. **En la propia web**: <https://polygonscan.com/verifiedSignatures> → *Sign
+   Message*. Se pega el mensaje, se firma con la cartera dueña y se elige
+   *publish* si quieres que quede público.
+2. **En MetaMask**, sin pasar por la web: la cuenta → *Sign message* (no
+   *Send*), se pega el texto y se confirma. La firma sale en pantalla.
+3. **Comprobación**: `node scripts/verificar-firma.js "<mensaje>" <firma>
+   0xb8AE…54fc`, o la herramienta de la web con los tres campos.
+
+Una firma verificada se ve así (el ejemplo real es la #5603):
+
+```
+Message Signature Verified.
+Address         0xc382c89cfb1e349b37bca93cedd8b13225987c2f
+Message         [polygonscan.com 05/12/2024 05:05:24] I, hereby verify that I am
+                the owner/creator of the address [0x2F5e3684cb1F318ec51b00Edba38d79Ac2c0aA9d]
+Signature Hash  0x8071f23da7d77951559d9b758152549edee0df0518b716fa911947e16ea240575c58f24e148a3e473b957d25eef302bede55c06028ff99fb9df56640ae7f6c811b
+```
+
+Si en tu caso pone *Message Signature Verified* y la dirección que aparece es
+`0xb8AE…54fc`, la prueba está hecha y el enlace se puede pegar en el correo.
+
+Publicar deja el mensaje y la firma a la vista de cualquiera para siempre. Aquí
+no hay nada sensible —una dirección pública y una frase—, así que publicar es lo
+que conviene: el soporte abre el enlace y lo ve, sin tener que creerse el correo.
+Lo que **nunca** se publica ni se manda es la clave privada.
+
 
