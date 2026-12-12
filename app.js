@@ -2484,7 +2484,9 @@ function redWtk() {
 
 // Respaldo por si el relé no publica cartera de donaciones. El destino real lo
 // fija el relé con la variable DONATION_WALLET (ver /api/donations/config).
-const DONACION_CARTERA_RESPALDO = '0xAdd0f33B4680289892F001BAC049b9579548b5d9';
+// Tiene que ser una cartera con clave viva: la anterior (0xAdd0…b5d9) perdió la
+// clave y lo que llegaba allí se quedaba atrapado.
+const DONACION_CARTERA_RESPALDO = '0xb8AE095350e8B141204b4bD61894be08EFed54fc';
 
 let donacionConfigCache = null;
 async function loadDonationConfig() {
@@ -5680,7 +5682,7 @@ async function activarAvisosPush() {
 // Un solo número para todo: el de las URL de index.html, la caché del service
 // worker y esta pantalla. Sirve para saber de un vistazo qué copia se está
 // usando cuando algo no cuadra. Lo comprueba test/version.test.js.
-const WHATAKA_BUILD = '129';
+const WHATAKA_BUILD = '130';
 
 const AVISO_LLAMADAS_CLAVE = 'whataka-aviso-llamadas-oculto';
 const AVISO_LLAMADAS_DIAS = 3;

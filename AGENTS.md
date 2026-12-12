@@ -5,6 +5,20 @@ avisos push. Se sirve desde un único servicio de Node (`server.js`), que hace d
 relé y de servidor de estáticos. Todo el texto que ve el usuario va **en
 español**; la marca se escribe **Whataka**.
 
+## Qué archivos son la fuente de verdad
+
+En la raíz hay copias y prototipos de subidas manuales: `code*.html`,
+`app_a7ca26*.js`, `app.js_integrado.js`, `index.html_integrado.html`,
+`manual_04c3aa*.html`, `manual.html_actualizado.html`, `agents_ebf4c0*.md`,
+`server_6d2502*.js`, `sw_230222*.js`, `recuperar_b7f031*.html`,
+`deploy_feb183*.html`, `readme_94e53d*.md`, `whataka_design_system_*.md`,
+`package_243362*.json`, `package_lock_e91d3d*.json`, `contract_artifact_060724*.js`.
+
+Ninguno se sirve ni se referencia, y varios llevan todavía la dirección de Amoy y
+el firmante viejo. **No son fuente de verdad**: lo que se despliega es
+`index.html`, `app.js`, `sw.js`, `manual.html`, `server.js` y lo que hay en
+`lib/`, `scripts/`, `contracts/`, `assets/` y `vendor/`.
+
 ## Comandos
 
 ```bash
@@ -55,38 +69,53 @@ Variables de entorno que importan en Render:
 - `REQUIRE_IDENTITY` — `1` por defecto: el relé exige que el Peer ID salga de
   `signPub` y que `agreePub` sea P-256. `0` solo para pruebas antiguas.
 - `METRICS_TOKEN` — si se define, `/metrics` exige `Authorization: Bearer`.
-- `REPORT_SIGNER_KEY` — la clave del firmante de vales de minería. **Falta**, así
-  que `/api/mining/config` dice `configured: false` y los vales devuelven 503.
-  Tiene que ser la clave privada de `0xa5f1711dc508fe8b256f1a8a834cff2a47f41186`,
-  la que el contrato tiene como `reportSigner`.
+- `REPORT_SIGNER_KEY` — la clave del firmante de vales de minería. **Está puesta**
+  en producción: `/api/mining/config` responde `configured: true`. Tiene que ser
+  la clave privada de `0x2a7F39bDF3dAe21c240536C4d26c05De0087127a`, que es el
+  `reportSigner` del contrato vivo. El firmante `0xA5f1…1186` pertenece al
+  contrato muerto de Amoy: si se pone esa clave, el contrato rechaza el vale.
 
 Después de desplegar, cada persona tiene que abrir la app y tocar **Activar**
 en la franja de avisos una vez; sin ese gesto el navegador no deja que el
 teléfono suene con la app cerrada.
 
-## Estado de la cadena (08/12, Polygon real)
+## Estado de la cadena (12/12, Polygon real)
 
 El token vivo es **whataka coin (wtk)**, desplegado el 08/12/2026 en Polygon
 (cadena 137): `0xE3664CE4A9e2919c830E626C4D090cb6EF4AB130`, 18 decimales,
 100.000.000 de suministro **dentro del propio contrato** como fondo de minería.
+El fuente está verificado en Polygonscan.
 
 | Dato | Valor |
 |---|---|
 | Dueño | `0xb8AE095350e8B141204b4bD61894be08EFed54fc` (cartera del usuario) |
 | Firmante de vales | `0x2a7F39bDF3dAe21c240536C4d26c05De0087127a` (clave en Render) |
 | Oferta | **congelada**: `autoMintTopUp=false`, `annualMintCap=0`, sin pausa |
+| Fondo en el contrato | 99.989.997,841 WTK |
+| Fuera del fondo | 10.000 WTK del dueño + 2,159 WTK ya cobrados por mineros |
+| Halving | anual; época 0; 0,001 WTK por punto |
 | Render | `CHAIN_ID=137`, `MINING_CONTRACT` y `REPORT_SIGNER_KEY` apuntan aquí |
 
-El token de Amoy (`0x57C9…41Fb`) queda como histórico: el relé ya no lo usa.
-Verificado el 08/12 con un nodo de prueba real: registro de cartera, 2 minutos de
-presencia, vale de 0,002 WTK firmado por el oráculo y `eth_call` a
-`claimMiningReward` aceptado.
+Comprobado el 12/12 leyendo la cadena con `node scripts/verificar-contrato.js`:
+nombre, símbolo, decimales, suministro, fondo, dueño, firmante, pausa y tope
+coinciden con esta tabla. Además hay **7 cobros reales pagados por el contrato**
+(entre 0,335 y 0,386 WTK cada uno) a `0x34edfe22…` y `0x43dc32dd…`, así que la
+firma del oráculo de producción es válida de punta a punta; no hace falta
+repetir la prueba con `eth_call`.
 
-El contrato anterior (`0x4b0C9d8233DeFa8EcDF28D7a2bAa3EDaa4C8252B`) quedó muerto:
-su firmante (`0xA5f1…1186`) y su dueño (`0xAdd0…b5d9`) perdieron la clave, así que
+**No hay pool de liquidez.** QuickSwap devuelve la dirección cero para
+WTK/WMATIC, WTK/USDC y WTK/USDT, así que el token todavía no tiene precio de
+mercado y el botón de la app que crea el par sigue sin usarse.
+
+El token de Amoy (`0x57C9…41Fb`) queda como histórico: el relé ya no lo usa.
+El contrato anterior (`0x4b0C9d82…`) también está en Amoy, no en Polygon: su
+dueño (`0xAdd0…b5d9`) y su firmante (`0xA5f1…1186`) perdieron la clave, así que
 no se puede reconfigurar y sus 90 millones están congelados. Era dinero de prueba.
 
-La clave del firmante también vive en `REPORT_SIGNER_KEY_PENDIENTE` como copia.
+La clave del firmante solo vive en Render (`REPORT_SIGNER_KEY`). No hay copia en
+el repositorio ni en ningún otro sitio del proyecto: si se pierde, hay que
+desplegar otro contrato o llamar a `setReportSigner` desde el dueño.
+
 `whataka.vip/deploy.html` despliega el token desde el móvil y deja dueño a quien
 firma; `npm run compile` necesita `solc` (ya está en devDependencies).
 
@@ -115,9 +144,11 @@ la cuenta pero no lleva las claves privadas.
 redirección al dominio oficial, para que quien tenga la cuenta guardada en ese
 origen pueda sacarla antes de mudarse.
 
-Los datos del relé (`peers`, `ledger`, `wallets`, `mining`, `referrals`) están en
-memoria: **cada despliegue o arranque en frío los borra**. Es la razón de fondo
-por la que lo minado no se puede prometer a largo plazo todavía.
+Los datos del relé (`peers`, `ledger`, `wallets`, `mining`, `referrals`) se
+guardan con `lib/persistencia.js`; en producción hay un bucket S3 configurado
+(`/api/status` responde `persistenciaTipo: "s3"`), así que **sobreviven a los
+despliegues**. Sin esas variables se cae a `DATA_DIR/relay-state.json`, que en un
+servicio sin disco sí se borra en cada arranque.
 
 ## Relés de respaldo
 
@@ -289,9 +320,11 @@ devuelve tal cual mientras no caduque (`lib/vale-pendiente.js`): reintentar el
 cobro no gasta unidades. Al caducar se liberan las que había reservado. Antes
 se reservaban al firmar, así que cada intento fallido perdía lo medido.
 
-`MIN_CLAIM_WEI` (por defecto 1 WTK) marca el mínimo para firmar un vale; por
-debajo se responde 400 con `faltaFormatted` y las unidades siguen pendientes.
-Con `MIN_CLAIM_WEI=0` se desactiva (lo usan las pruebas de vales).
+`MIN_CLAIM_WEI` marca el mínimo para firmar un vale; por debajo se responde 400
+con `faltaFormatted` y las unidades siguen pendientes. El código usa **1 WTK** por
+defecto, pero en producción está puesto a **0,05 WTK** (`/api/mining/config`
+devuelve `minClaimFormatted: "0.05"`). Con `MIN_CLAIM_WEI=0` se desactiva (lo usan
+las pruebas de vales).
 
 La barra superior tiene el botón de cartera (`#btn-dash-cartera`) junto a la
 bandera de idioma: comparte la acción de la tarjeta y un punto de color dice si
@@ -306,9 +339,9 @@ La tarjeta de la cartera pregunta al relé (`GET /api/wallets/:peerId`) en vez d
 suponer: distingue conectada, conectada sin vincular y vinculada, y avisa si el
 nodo cobra a otra dirección.
 
-Límite conocido: en el plan gratuito de Render el disco se borra en cada
-despliegue, así que las unidades sin cobrar vuelven a cero. Con disco persistente
-(`render.persistente.yaml`) se conservan.
+Límite conocido: si el relé arranca sin `DATA_DIR`, sin Upstash y sin S3, las
+unidades sin cobrar vuelven a cero en cada arranque. En producción hay S3, así
+que se conservan; con disco persistente (`render.persistente.yaml`) también.
 
 `scripts/verificar-version.sh` corre antes de desplegar el relé y en su propio
 workflow: falla si `WHATAKA_BUILD` baja, si `index.html` y `sw.js` no piden esa
