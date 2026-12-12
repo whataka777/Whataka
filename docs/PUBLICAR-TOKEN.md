@@ -249,3 +249,86 @@ Sin mercado vivo, la solicitud se rechaza. Por eso este paso va después del 3.
   por un mercado.
 - **No prometer que el triángulo desaparece.** Depende de MetaMask, no de
   nosotros, y mientras no haya mercado el aviso es la respuesta correcta.
+
+## Anexo · Mensaje para el soporte de Polygonscan
+
+Solo hace falta si la clave de la creadora se perdió. Se envía por
+<https://polygonscan.com/contactus>, en inglés, porque el soporte trabaja en
+inglés. Antes de enviarlo, hay que firmar el mensaje del final con la dirección
+dueña y verificar la firma en <https://polygonscan.com/verifySig>; sin esa
+prueba, el correo es una promesa.
+
+**Asunto**
+
+```
+Token ownership verification - 0xE3664CE4A9e2919c830E626C4D090cb6EF4AB130 (Polygon PoS)
+```
+
+**Cuerpo**
+
+```
+Hello,
+
+I am the current owner of the token contract 0xE3664CE4A9e2919c830E626C4D090cb6EF4AB130
+("whataka coin", symbol "wtk") on Polygon PoS. I would like to update the token
+information (logo, website, description), but I cannot complete "Verify Address
+Ownership" because the contract was deployed by a temporary address whose private
+key I no longer have. I can prove control of the contract as follows.
+
+What happened, on chain (2026-12-08, UTC):
+
+1. 14:25 - my address 0xb8AE095350e8B141204b4bD61894be08EFed54fc funded the
+   temporary deployer 0x9e62361d0afb3be451705c1786708382f2b18fe2 with 2 POL.
+   Tx: 0x6678f1cc87cfbed0192b99c1ef693e47e59420ed0f3a392f31f1f9dcf9de1029
+2. 14:26 - the deployer created the contract at block 98689657.
+   Tx: 0xadd4c1e377dc77bf8bfb66beea28c2c8bef8d2254a99dd56f787dea21b20ca82
+3. 14:26 - the deployer set annualMintCap to 0 (block 98689673) and
+   autoMintTopUp to false (block 98689670), and unpaused the contract
+   (block 98689676).
+4. 14:27 - the deployer called transferOwnership(0xb8AE...) at block 98689679.
+   Tx: 0xedb5519b9e24467ea2e75736058ff3c4ff0e2dcb9061990915ae6ef83a7fb397
+5. 14:27 - the deployer returned the remaining 1.327615907770835 POL to my
+   address. Tx: 0x82505b3c10caffef6be38f63bfa1c3a676b2bc6d305aee9dcff0626521f434d0
+
+Current on-chain state, readable by anyone:
+
+- owner() = 0xb8AE095350e8B141204b4bD61894be08EFed54fc
+- annualMintCap() = 0, autoMintTopUp() = false, paused() = false
+- totalSupply() = 100000000000000000000000000 (100,000,000)
+- rewardPool() = 99989997841000000000000000 (99,989,997.841 WTK still in the
+  contract; 10,002.159 WTK already distributed to users)
+
+Proof of control of the owner address. I signed the message below with
+0xb8AE095350e8B141204b4bD61894be08EFed54fc. It can be verified at
+https://polygonscan.com/verifySig
+
+Message signed:
+"[polygonscan.com <date> <time>] I, <your Polygonscan username>, hereby verify
+that I am the owner of the token contract address
+0xE3664CE4A9e2919c830E626C4D090cb6EF4AB130, and that it was deployed on my
+behalf by the temporary address 0x9e62361d0afb3be451705c1786708382f2b18fe2,
+which transferred ownership to 0xb8AE095350e8B141204b4bD61894be08EFed54fc at
+block 98689679."
+
+Signature: 0x<la firma que devuelve la cartera>
+
+Project information:
+
+- Website: https://whataka.vip
+- Token page: https://whataka.vip/token.html
+- Source code and documentation: https://github.com/whataka777/Whataka
+- Contact: hola@whataka.vip
+- Logo (64x64 PNG): https://whataka.vip/assets/token/logo-64.png
+- Logo (32x32 SVG): https://whataka.vip/assets/token/logo-32.svg
+
+Could you either mark 0xb8AE095350e8B141204b4bD61894be08EFed54fc as the verified
+owner of this contract, or accept the token information update with this proof?
+
+Thank you.
+```
+
+Dos cosas que no se hacen en ese correo: **no mandar la clave privada** de
+ninguna cartera, y no prometer que la creadora sigue existiendo si no es verdad.
+El correo cuenta lo que hay, con hashes que cualquiera puede mirar, y deja la
+decisión a ellos.
+
