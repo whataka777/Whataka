@@ -13,7 +13,7 @@ presencia de los nodos, pero nunca ve el texto en claro.
 | Dato | Valor |
 | --- | --- |
 | Contrato | `0xE3664CE4A9e2919c830E626C4D090cb6EF4AB130` |
-| Nombre / símbolo / decimales | whataka coin / WTK / 18 |
+| Nombre / símbolo / decimales | whataka coin / wtk / 18 |
 | Oferta | 100.000.000, **congelada** (`annualMintCap=0`, `autoMintTopUp=false`) |
 | Dueño | `0xb8AE095350e8B141204b4bD61894be08EFed54fc` |
 | Firmante de vales | `0x2a7F39bDF3dAe21c240536C4d26c05De0087127a` |
@@ -23,6 +23,13 @@ Para comprobar cualquiera de esos datos sin fiarse de este archivo:
 
 ```bash
 node scripts/verificar-contrato.js 0xE3664CE4A9e2919c830E626C4D090cb6EF4AB130
+```
+
+Y una firma, por ejemplo la del correo al soporte de Polygonscan, se comprueba
+igual sin depender de su web:
+
+```bash
+node scripts/verificar-firma.js "<mensaje firmado>" <firma> <dirección>
 ```
 
 Los metadatos para carteras están en [`tokenlist.json`](tokenlist.json) y en

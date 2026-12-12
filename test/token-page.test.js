@@ -98,6 +98,6 @@ test('el mensaje de soporte lleva las pruebas on-chain, no promesas', () => {
   const guia = leer('docs/PUBLICAR-TOKEN.md');
   assert.match(guia, /0xadd4c1e377dc77bf8bfb66beea28c2c8bef8d2254a99dd56f787dea21b20ca82/);
   assert.match(guia, /0xedb5519b9e24467ea2e75736058ff3c4ff0e2dcb9061990915ae6ef83a7fb397/);
-  assert.match(guia, /polygonscan\.com\/verifySig/);
+  assert.match(guia, /polygonscan\.com\/verifiedSignatures/);
   assert.match(guia, /no mandar la clave privada/i);
 });

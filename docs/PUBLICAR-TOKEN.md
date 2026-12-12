@@ -226,6 +226,7 @@ Sin mercado vivo, la solicitud se rechaza. Por eso este paso va después del 3.
 | Dueño del contrato | https://polygonscan.com/address/0xb8AE095350e8B141204b4bD61894be08EFed54fc |
 | Creador del contrato (con esta se firma) | https://polygonscan.com/address/0x9e62361d0afb3be451705c1786708382f2b18fe2 |
 | Verificar propiedad del contrato | https://polygonscan.com/verifyaddress |
+| Verificar una firma (Verified Signatures) | https://polygonscan.com/verifiedSignatures |
 | Formulario de datos del token | https://polygonscan.com/tokenupdate |
 | Token list | https://whataka.vip/tokenlist.json |
 | Validador de token lists | https://tokenlists.org/token-list?url=https%3A%2F%2Fwhataka.vip%2Ftokenlist.json |
@@ -255,8 +256,22 @@ Sin mercado vivo, la solicitud se rechaza. Por eso este paso va después del 3.
 Solo hace falta si la clave de la creadora se perdió. Se envía por
 <https://polygonscan.com/contactus>, en inglés, porque el soporte trabaja en
 inglés. Antes de enviarlo, hay que firmar el mensaje del final con la dirección
-dueña y verificar la firma en <https://polygonscan.com/verifySig>; sin esa
-prueba, el correo es una promesa.
+dueña y verificar la firma en <https://polygonscan.com/verifiedSignatures>; sin
+esa prueba, el correo es una promesa.
+
+La herramienta se llama **Verified Signatures** y vive en `/verifiedSignatures`,
+no en `/verifySig`: esa ruta solo funciona con un número detrás
+(`/verifySig/5603`), porque es el enlace de una firma ya publicada. Si la página
+no carga —va detrás de Cloudflare y a veces pide una comprobación—, la firma se
+puede comprobar igual desde el repositorio, que hace exactamente lo mismo:
+
+```bash
+node scripts/verificar-firma.js "<el mensaje firmado>" <la firma> 0xb8AE095350e8B141204b4bD61894be08EFed54fc
+```
+
+Devuelve la dirección del firmante y dice si coincide. El mensaje tiene que ser
+el mismo, carácter por carácter: un espacio de más y la comprobación falla, que
+es justo lo que hay que detectar antes de enviar el correo.
 
 **Asunto**
 
@@ -300,7 +315,7 @@ Current on-chain state, readable by anyone:
 
 Proof of control of the owner address. I signed the message below with
 0xb8AE095350e8B141204b4bD61894be08EFed54fc. It can be verified at
-https://polygonscan.com/verifySig
+https://polygonscan.com/verifiedSignatures
 
 Message signed:
 "[polygonscan.com <date> <time>] I, <your Polygonscan username>, hereby verify
