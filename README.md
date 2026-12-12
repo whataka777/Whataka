@@ -34,6 +34,10 @@ dirección oficial y el botón para añadir el token, es
 > [`docs/VALIDACION-TOKEN.md`](docs/VALIDACION-TOKEN.md): datos leídos de la
 > cadena, cobros reales ya pagados y los comandos para repetirlo.
 >
+> 📮 Para que el token salga con logo y datos en Polygonscan, MetaMask y los
+> agregadores: [`docs/PUBLICAR-TOKEN.md`](docs/PUBLICAR-TOKEN.md) trae los
+> formularios, los textos listos para pegar y los logos en el formato que piden.
+>
 > 📄 Cómo se lanzó en Polygon real: [`docs/PLAN-LANZAMIENTO.md`](docs/PLAN-LANZAMIENTO.md):
 > pasos, costes y cuánto dinero hace falta.
 >

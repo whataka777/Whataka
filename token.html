@@ -108,15 +108,17 @@
 <h2 class="seccion">Los datos, comprobables</h2>
 <table>
   <tr><th>Red</th><td>Polygon · chainId 137</td></tr>
-  <tr><th>Nombre y símbolo</th><td>whataka coin · WTK</td></tr>
+  <tr><th>Nombre y símbolo</th><td>whataka coin · wtk</td></tr>
   <tr><th>Decimales</th><td>18</td></tr>
   <tr><th>Suministro</th><td>100.000.000, congelado</td></tr>
   <tr><th>Dueño del contrato</th><td>0xb8AE095350e8B141204b4bD61894be08EFed54fc</td></tr>
   <tr><th>Firmante de los cobros</th><td>0x2a7F39bDF3dAe21c240536C4d26c05De0087127a</td></tr>
 </table>
 <p class="nota">
-  Nadie puede acuñar más WTK: el tope de emisión del contrato está a cero. Los
-  tokens que reparte la minería salen del fondo que ya existe dentro del contrato.
+  En la cadena el símbolo está en minúsculas, <code>wtk</code>, y así lo mostrará
+  tu cartera. WTK es solo la forma de escribirlo en la app. Nadie puede acuñar más
+  wtk: el tope de emisión del contrato está a cero, y los tokens que reparte la
+  minería salen del fondo que ya existe dentro del contrato.
 </p>
 
 <h2 class="seccion">Por qué MetaMask enseña un triángulo amarillo</h2>
@@ -154,6 +156,9 @@
 </p>
 
 <footer>
+  Contacto: <a href="mailto:hola@whataka.vip">hola@whataka.vip</a> ·
+  <a href="https://github.com/whataka777/Whataka" target="_blank" rel="noopener">Código</a>
+  <br>
   Whataka no pide aquí ninguna firma ni permiso. Si una web te pide la frase
   secreta de tu cartera para «verificar» WTK, es un fraude: ninguna verificación
   legítima necesita esa frase.
@@ -201,7 +206,7 @@
           type: 'ERC20',
           options: {
             address: DIRECCION,
-            symbol: 'WTK',
+            symbol: 'wtk',
             decimals: 18,
             image: new URL('assets/token/logo.png', location.href).href,
           },

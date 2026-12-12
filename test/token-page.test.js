@@ -43,7 +43,7 @@ test('la página del token explica el aviso de la cartera en vez de prometer que
 test('la app ofrece añadir WTK a la cartera con nombre, símbolo y logo', () => {
   assert.match(indice, /id="btn-anadir-wtk"/);
   assert.match(app, /wallet_watchAsset/);
-  assert.match(app, /symbol: 'WTK'/);
+  assert.match(app, /symbol: 'wtk'/);
   assert.match(app, /decimals: 18/);
   assert.match(app, /assets\/token\/logo\.png/);
   assert.ok(
@@ -67,4 +67,22 @@ test('el manual explica cómo verlo en la cartera y el aviso de MetaMask', () =>
   assert.match(manual, /Añadir WTK a la cartera/);
   assert.match(manual, /triángulo amarillo/i);
   assert.match(manual, /href="token\.html"/);
+});
+
+test('los logos están en el formato que piden los exploradores', () => {
+  const png = fs.readFileSync(path.join(raiz, 'assets', 'token', 'logo-64.png'));
+  assert.equal(png.toString('latin1', 1, 4), 'PNG');
+  assert.deepEqual([...png.subarray(16, 24)], [0, 0, 0, 64, 0, 0, 0, 64]);
+  const svg = leer('assets/token/logo-32.svg');
+  assert.match(svg, /width="32" height="32"/);
+  assert.match(svg, /viewBox="0 0 256 256"/);
+});
+
+test('el paquete de envío nombra los formularios y no promete el triángulo', () => {
+  const guia = leer('docs/PUBLICAR-TOKEN.md');
+  assert.match(guia, /polygonscan\.com\/verifyaddress/);
+  assert.match(guia, /polygonscan\.com\/tokenupdate/);
+  assert.match(guia, /partner\.coingecko\.com\/request-form/);
+  assert.match(guia, /hola@whataka\.vip/);
+  assert.match(guia, /no prometer que el triángulo desaparece/i);
 });

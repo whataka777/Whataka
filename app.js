@@ -5438,7 +5438,7 @@ async function anadirTokenWtk() {
         type: 'ERC20',
         options: {
           address: cfg.contract,
-          symbol: 'WTK',
+          symbol: 'wtk',
           decimals: 18,
           image: new URL('assets/token/logo.png', location.href).href,
         },
